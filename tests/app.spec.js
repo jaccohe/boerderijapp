@@ -144,8 +144,8 @@ test('bezoeker: percelen optellen, tijd uitrekenen, samenvoegen, en niets blijft
   await expect(p.locator('#hu')).toHaveCount(0);expect((await p.locator('#pn').boundingBox()).height).toBeLessThan(90);await foto(p,'r1');await p.locator('[data-a="gm"]').click();await p.fill('#hu','3');await expect(p.locator('#huo')).toHaveText('± 2 uur 40 min');await foto(p,'g2');
   await p.locator('[data-a="gsam"]').click();await expect(p.locator('.leaflet-tooltip')).toHaveCount(1);await expect(p.locator('.leaflet-tooltip')).toHaveText('Land 1, 8 ha');await expect(p.locator('[data-a="gsam"]')).toHaveCount(0);await p.locator('[data-a="gm"]').click();await foto(p,'g3');await p.locator('.mt [data-a="menu"]').click();await foto(p,'r2');await p.locator('.mn [data-a="kad"]').click();await p.locator('.tb [data-a="kad"]').click();await expect(p.locator('.tb button')).toHaveText(['Meten','Menu']);
   expect(await lokaal(p)).toEqual([]);await p.reload();await expect(p.locator('#pn h2')).toHaveText('8 ha');
-  await p.waitForTimeout(500);await tikM(p,100,350);await p.locator('[data-a="ldx"]').click();await expect(p.locator('[data-a="gsam"]')).toBeVisible();
-  await tikM(p,100,350);await p.locator('[data-a="gweg"]').click();await expect(p.locator('#pn h2')).toHaveText('4 ha');
+  await p.waitForTimeout(500);await tikM(p,100,350);await foto(p,'i0');await p.locator('#pn [data-a="pmeer"]').click();await expect(p.locator('#dlg')).toContainText('8 ha in 2 percelen');await expect(p.locator('#dlg section').first()).toContainText('Grasland');await expect(p.locator('#dlg summary').first()).toContainText('Perceel 1');await expect(p.locator('#dlg')).not.toContainText('Werk');await p.locator('#dlg [data-a="ldx"]').click();await expect(p.locator('[data-a="gsam"]')).toBeVisible();
+  await tikM(p,100,350);await p.locator('#pn [data-a="gweg"]').click();await expect(p.locator('#pn h2')).toHaveText('4 ha');
   await p.locator('[data-a="gm"]').click();await p.locator('[data-a="gleeg"]').click();await expect(p.locator('#pn')).toContainText('Tik een perceel aan');expect(p.fout).toEqual([])});
 
 test('bezoeker: afstand en oppervlakte meten',async({browser})=>{
@@ -219,5 +219,6 @@ test('bezoeker: samengevoegd land delen, en de ontvanger ziet het zonder account
   await q.locator('[data-a="osel"]').click();await expect(q.locator('#pn')).toContainText('Route');await expect(q.locator('#pn [data-a="oaf"]')).toHaveCount(0);await foto(q,'d3');await q.locator('[data-a="naark"]').click();await expect(q.locator('#pn')).toContainText('Tik een perceel aan');expect([...p.fout,...q.fout]).toEqual([])});
 
 test('met account: een eigen land delen vanuit het perceel',async({browser})=>{
-  const p=await kaart(browser,[{id:'l1',k:'land',t:'Noord',u:5},vlak('a',0,0,100,200,{ld:'l1'}),vlak('b',100,0,100,200,{ld:'l1'})]);await tikOp(p,'Noord');await p.locator('[data-a="pmeer"]').click();await p.locator('#dlg [data-a="deel"]').click();
+  const p=await kaart(browser,[{id:'l1',k:'land',t:'Noord',u:5},vlak('a',0,0,100,200,{ld:'l1'}),vlak('b',100,0,100,200,{ld:'l1',gew:'Snijmais'}),{id:'w1',k:'werk',pid:'a',s:'Maaien',d:'2026-05-01',u:5}]);await tikOp(p,'Noord');await p.locator('[data-a="pmeer"]').click();
+  await expect(p.locator('#dlg')).toContainText('4 ha in 2 percelen');await expect(p.locator('#dlg')).toContainText('Snijmais');await expect(p.locator('#dlg')).toContainText('Maaien · alleen a');await expect(p.locator('#dlg')).toContainText('Omtrek samen');await foto(p,'i1');await p.locator('#dlg [data-a="deel"]').click();
   await expect(p.locator('#dlg h2')).toHaveText('Noord');expect(decodeURIComponent(await p.locator('#dlg a',{hasText:'WhatsApp'}).getAttribute('href'))).toContain('Noord: 4 ha');expect(p.fout).toEqual([])});
