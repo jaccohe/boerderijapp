@@ -77,3 +77,49 @@ test('landkaart op desktop: menuknop rechtsboven, menu eronder, kaart ertussen v
   const k=await knop.boundingBox();expect(k.x+k.width).toBeCloseTo(1430,0);
   expect(await p.evaluate(y=>!!document.elementFromPoint(720,y).closest('#map'),k.y+k.height/2)).toBe(true);
   await knop.click();const m=await p.locator('.mt .mn').boundingBox();expect(m.x+m.width).toBeCloseTo(1430,0);expect(m.width).toBeLessThanOrEqual(320);expect(m.y).toBeGreaterThanOrEqual(k.y+k.height)});
+
+const vlak=(id,x,y,b,h,extra)=>({id,k:'perc',t:id,ha:Math.round(b*h/100)/100,g:{type:'Polygon',coordinates:[[[0,0],[b,0],[b,h],[0,h],[0,0]].map(([i,j])=>[5.5+(x+i)/68500,52.1+(y+j)/111250])]},u:5,...extra});
+const rvo=(c,f=[])=>c.route('https://api.pdok.nl/rvo/**',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{type:'FeatureCollection',features:f.map((v,i)=>({type:'Feature',id:i+1,geometry:v.g,properties:{gewas:'Grasland',jaar:2026}}))}}));
+const kaart=async(b,l,f)=>{const p=await nieuw(b,null,null,[{id:'inst',k:'inst',mod:{akker:1},u:1},...l]);await rvo(p.context(),f);await p.goto('/#land');await expect(p.locator('.leaflet-container')).toBeVisible();await expect(p.locator('.leaflet-tooltip').first()).toBeVisible();await p.waitForTimeout(500);return p};
+const tikOp=async(p,t)=>{await p.waitForTimeout(350);const b=await p.locator('.leaflet-tooltip',{hasText:t}).last().boundingBox();await p.mouse.click(b.x+b.width/2,b.y+b.height/2)};
+const land=async p=>{const l=await lokaal(p);return l.filter(x=>x.k==='land'&&!x.del).map(x=>[x.t,l.filter(y=>y.ld===x.id&&!y.del).map(y=>y.id).sort().join()])};
+
+test('percelen samenvoegen door ze aan te tikken, ook met een sloot ertussen en een ander gewas',async({browser})=>{
+  const p=await kaart(browser,[vlak('Voor',0,0,200,200,{gew:'Snijmais'}),vlak('Achter',0,208,200,200,{gew:'Grasland'}),vlak('Zij',260,0,200,200)],[vlak('zelfde als Voor',0,0,200,200)]);
+  await p.locator('.mt [data-a="menu"]').click();await p.locator('.mn').getByText('Percelen samenvoegen').click();
+  await tikOp(p,'Voor');await expect(p.locator('#pn')).toContainText('Tik er nog een aan');await expect(p.locator('[data-a="svok"]')).toHaveCount(0);
+  await tikOp(p,'Achter');await expect(p.locator('#pn')).toContainText('2 gekozen');if(process.env.PLAAT)await p.screenshot({path:process.env.PLAAT+'/kiezen.png'});
+  await p.locator('[data-a="svok"]').click();await p.fill('#l-t','Grote kamp');await p.locator('#lf button.p').click();
+  await expect(p.locator('#pn h2')).toHaveText('Grote kamp');expect(await land(p)).toEqual([['Grote kamp','Achter,Voor']]);if(process.env.PLAAT)await p.screenshot({path:process.env.PLAAT+'/klaar.png'});
+  /* een bestaand land uitbreiden vanaf het paneel */
+  await p.locator('#pn [data-a="sv"]').click();await tikOp(p,'Zij');await expect(p.locator('#pn')).toContainText('2 gekozen');await p.locator('[data-a="svok"]').click();
+  await expect(p.locator('#l-t')).toHaveValue('Grote kamp');await p.locator('#lf button.p').click();await expect(p.locator('#dlg')).toBeHidden();expect(await land(p)).toEqual([['Grote kamp','Achter,Voor,Zij']]);
+  await p.locator('[data-a="undo"]').click();expect(await land(p)).toEqual([['Grote kamp','Achter,Voor']]);expect(p.fout).toEqual([])});
+
+test('twee landen samenvoegen laat er een over, en stoppen verandert niets',async({browser})=>{
+  const p=await kaart(browser,[{id:'l1',k:'land',t:'Noord',u:5},{id:'l2',k:'land',t:'Zuid',u:5},vlak('a',0,208,100,200,{ld:'l1'}),vlak('b',100,208,100,200,{ld:'l1'}),vlak('c',0,0,100,200,{ld:'l2'}),vlak('d',100,0,100,200,{ld:'l2'})]);
+  const open=async()=>{await p.locator('.mt [data-a="menu"]').click();await p.locator('.mn [data-a="sv"]').click()};
+  await open();await tikOp(p,'Noord');await p.locator('#pn').getByText('Stop').click();await expect(p.locator('#pn')).toBeHidden();expect((await land(p)).length).toBe(2);
+  await open();await tikOp(p,'Noord');await tikOp(p,'Zuid');await p.locator('[data-a="svok"]').click();await p.locator('#z-d').uncheck();await p.locator('#lf button.p').click();await expect(p.locator('#dlg')).toBeHidden();
+  expect(await land(p)).toEqual([['Noord','a,b,c']]);expect((await lokaal(p)).find(x=>x.id==='d').ld).toBe('');expect(p.fout).toEqual([])});
+
+test('een perceel dat nog niet van jou is wordt bij samenvoegen toegevoegd',async({browser})=>{
+  const c=await browser.newContext({serviceWorkers:'block'});await zaai(c,[{id:'inst',k:'inst',mod:{akker:1},u:1},vlak('Voor',0,0,200,200)]);
+  await rvo(c,[vlak('x',0,208,200,200)]);
+  const p=await c.newPage();p.fout=fouten(p);const klaar=p.waitForResponse(/gewaspercelen/);await p.goto('/#land');await klaar;await p.waitForTimeout(500);
+  const m=async()=>{const b=await p.locator('.leaflet-tooltip',{hasText:'Voor'}).last().boundingBox();return[b.x+b.width/2,b.y+b.height/2]};
+  await tikOp(p,'Voor');await p.locator('#pn [data-a="sv"]').click();await p.waitForTimeout(350);
+  const z=await p.evaluate(()=>+localStorage.getItem('boerderijhulp1k').split(',')[2].replace(']','')),[x,y]=await m();await p.mouse.click(x,y-208/(156543.03*Math.cos(52.1*Math.PI/180)/2**z));
+  await expect(p.locator('#pn')).toContainText('2 gekozen');await p.locator('[data-a="svok"]').click();await p.locator('#lf button.p').click();await expect(p.locator('#dlg')).toBeHidden();
+  const l=await land(p);expect(l.length).toBe(1);expect(l[0][1].split(',').length).toBe(2);expect(p.fout).toEqual([])});
+
+/* zoals een veld met een rand erin en daarbinnen weer een perceel */
+const inElkaar=()=>{const r=(x,y,b,h)=>vlak('',x,y,b,h).g.coordinates[0],q=(id,ha,gew,...c)=>({id,k:'perc',t:id,ha,gew,g:{type:'Polygon',coordinates:c},u:5});
+  return[q('Buiten',12,'Snijmais',r(0,0,400,400),r(100,100,200,200)),q('Rand',3,'Grasland',r(100,100,200,200),r(150,150,100,100)),q('Midden',1,'Snijmais',r(150,150,100,100))]};
+test('percelen die in elkaar liggen zitten aan elkaar vast en worden een land zonder gat',async({browser})=>{
+  const p=await kaart(browser,inElkaar());const pl=async t=>p.locator('.leaflet-tooltip',{hasText:t}).last().boundingBox(),raak=(a,b)=>a.x<b.x+b.width&&b.x<a.x+a.width&&a.y<b.y+b.height&&b.y<a.y+a.height;
+  if(process.env.PLAAT)await p.screenshot({path:process.env.PLAAT+'/inelkaar.png'});
+  const[a,b,c]=[await pl('Buiten'),await pl('Rand'),await pl('Midden')];expect([raak(a,b),raak(a,c),raak(b,c)]).toEqual([false,false,false]);
+  await tikOp(p,'Rand');await p.locator('[data-a="pmeer"]').click();await p.locator('#dlg [data-a="ldn"]').click();await p.locator('#z-Buiten').check();await p.locator('#z-Midden').check();await expect(p.locator('#l-s')).toContainText('16 ha in 3 percelen');
+  await p.fill('#l-t','Heel veld');await p.locator('#lf button.p').click();await expect(p.locator('#dlg')).toBeHidden();expect(await land(p)).toEqual([['Heel veld','Buiten,Midden,Rand']]);
+  await p.waitForTimeout(400);if(process.env.PLAAT)await p.screenshot({path:process.env.PLAAT+'/heel.png'});expect(p.fout).toEqual([])});
