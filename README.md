@@ -13,6 +13,10 @@ Webapp voor veehouderij, akkerbouw en loonwerk op https://boerderijapp.nl. Gewon
 | `inlogserver/` | PHP-bestand dat gebruikers ingelogd houdt, voor `login.boerderijapp.nl` |
 | `lib/`, `fonts/` | Leaflet 1.9.4, SheetJS 0.18.5, pdf.js 3.11.174, PMTiles 4.5.0, lettertype Signika |
 
+## Met en zonder account
+
+Zonder account is alleen de landkaart open: percelen aantikken en optellen, meten, samenvoegen en een opdracht met link en plaatje delen. Dat staat alleen in `sessionStorage` van het tabblad (`gst` in `app.js`). Een opdrachtlink bekijken kan ook zonder account. Rondkijken in de rest kan met het voorbeeldbedrijf (`demo`), dat niets bewaart. De rest werkt pas als iemand is ingelogd en een bedrijf in Google Drive heeft geopend (`VOL`). Gegevens die nog van vroeger op een toestel staan, blijven bewaard en gaan bij het inloggen mee.
+
 ## Gegevens
 
 Op het toestel staat alles in `localStorage` onder `boerderijhulp1`. Verander die naam niet, dan raken gebruikers hun gegevens kwijt. Online krijgt elke wijziging een nieuwe regel in het blad `Gegevens` (id, soort, tijd, JSON); per id telt de nieuwste.
@@ -22,7 +26,7 @@ Op het toestel staat alles in `localStorage` onder `boerderijhulp1`. Verander di
 1. **GitHub Pages:** Settings → Pages → Deploy from a branch, `main`, `/ (root)`. Custom domain: `boerderijapp.nl`.
 2. **DNS van boerderijapp.nl:** A-records naar `185.199.108.153`, `185.199.109.153`, `185.199.110.153` en `185.199.111.153`; `www` als CNAME naar `jaccohe.github.io`. Zet daarna Enforce HTTPS aan.
 
-De app werkt nu, zonder inloggen. Voor accounts:
+De landkaart werkt nu. Voor accounts:
 
 3. **Google Cloud:** maak een nieuw project. Zet Google Sheets API, Google Drive API en Google Picker API aan.
    - Branding: naam Boerderijapp, `https://boerderijapp.nl`, `/privacy.html`, `/voorwaarden.html`, geautoriseerd domein `boerderijapp.nl`. Laat het logo leeg.

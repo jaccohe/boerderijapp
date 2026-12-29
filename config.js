@@ -1,4 +1,4 @@
-/* Inloggen staat uit zolang login leeg is; de app werkt dan alleen op het toestel zelf. Zie README.md.
+/* Zonder inlog is alleen de landkaart open. Is login leeg, dan staat inloggen uit en werkt alles op het toestel zelf; dat is alleen voor testen. Zie README.md.
    apiKey en appId mogen openbaar zijn, mits de sleutel beperkt is tot deze website en de Picker API.
    Het client secret hoort hier nooit: dat staat alleen in config.php op de inlogserver. */
 window.BOERDERIJ={
