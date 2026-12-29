@@ -189,7 +189,7 @@ const past=p=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
 
 test('installatiebalk: wegklikken zegt waar het later kan, en daar staat het ook',async({browser})=>{
   const p=await nieuw(browser);await expect(p.locator('#in')).toBeHidden();await kanInst(p,'accepted');await expect(p.locator('#in')).toBeVisible();expect(await past(p)).toBe(true);await foto(p,'i1');
-  await p.locator('#in [data-a="pwaweg"]').click();await expect(p.locator('#in')).toBeHidden();await expect(p.locator('#toast')).toContainText('onderaan bij Begin');await foto(p,'i2');
+  await p.locator('#in [data-a="pwaweg"]').click();await expect(p.locator('#in')).toBeHidden();await expect(p.locator('#toast')).toContainText('onderaan bij Begin, of na inloggen bij Instellingen');await foto(p,'i2');
   await expect(p.locator('main .pwa [data-a="pwain"]')).toBeVisible();
   await p.reload();await kanInst(p,'accepted');await expect(p.locator('main .pwa [data-a="pwain"]')).toBeVisible();await expect(p.locator('#in')).toBeHidden();
   await p.locator('main .pwa [data-a="pwain"]').click();expect(await p.evaluate(()=>window.gevraagd)).toBe(1);await expect(p.locator('main .pwa')).toBeHidden();expect(p.fout).toEqual([])});
