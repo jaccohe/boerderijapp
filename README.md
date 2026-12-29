@@ -17,6 +17,8 @@ Webapp voor veehouderij, akkerbouw en loonwerk op https://boerderijapp.nl. Gewon
 
 Zonder account is alleen de landkaart open: percelen aantikken en optellen, meten, samenvoegen en een opdracht met link en plaatje delen. Dat staat alleen in `sessionStorage` van het tabblad (`gst` in `app.js`). Een opdrachtlink bekijken kan ook zonder account. Rondkijken in de rest kan met het voorbeeldbedrijf (`demo`), dat niets bewaart. De rest werkt pas als iemand is ingelogd en een bedrijf in Google Drive heeft geopend (`VOL`). Gegevens die nog van vroeger op een toestel staan, blijven bewaard en gaan bij het inloggen mee.
 
+Deellinks (`#k=`) bevatten alles zelf, er staat niets op een server. Percelen van RVO gaan mee als een punt, en wie de link opent haalt de grens op bij PDOK. Zelf getekend land gaat met zijn grens mee. De oude links (`#o=`) moeten blijven werken.
+
 ## Gegevens
 
 Op het toestel staat alles in `localStorage` onder `boerderijhulp1`. Verander die naam niet, dan raken gebruikers hun gegevens kwijt. Online krijgt elke wijziging een nieuwe regel in het blad `Gegevens` (id, soort, tijd, JSON); per id telt de nieuwste.
