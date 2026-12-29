@@ -10,7 +10,7 @@ const zetKoe=(p,nr)=>(async()=>{await p.locator('#n [data-t="vee"]').click();awa
 const inst=p=>p.locator('#n [data-t="vandaag"]').click().then(()=>p.locator('[data-a="inst"]').click());
 
 test('zonder account: voorbeeld en alle tabs werken',async({browser})=>{
-  const p=await nieuw(browser);await expect(p.locator('h1')).toHaveText('Boerderijapp');await expect(p.getByText('Inloggen met Google')).toHaveCount(0);
+  const p=await nieuw(browser);await expect(p.locator('h1')).toHaveText('Boerderijapp');await expect(p.getByText('Inloggen met Google')).toHaveCount(1);
   for(const k of['vee','akker','loon'])await p.check('#s-'+k);await p.locator('#mdf button.p').click();await p.locator('[data-a="demo1"]').click();
   for(const[t,h]of[['vandaag',null],['vee','Vee'],['voer','Voer'],['werk','Werk'],['teelt','Teelt'],['rekenen','Rekenen']]){await p.evaluate(t=>{location.hash=t},t);if(h)await expect(p.locator('main h1').first()).toHaveText(h);expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)}
   await p.locator('#n [data-t="land"]').click();await expect(p.locator('.leaflet-container')).toBeVisible();expect(p.fout).toEqual([])});
