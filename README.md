@@ -1,0 +1,46 @@
+# Boerderijapp
+
+Webapp voor veehouderij, akkerbouw en loonwerk op https://boerderijapp.nl. Gewone HTML en JavaScript, zonder bouwstap. Opgezet zoals Kraamapp: de app staat op GitHub Pages, boeren loggen in met Google, en de gegevens staan in een Google Sheet in hun eigen Drive.
+
+## Bestanden
+
+| Bestand | Wat het doet |
+| --- | --- |
+| `index.html`, `app.js`, `style.css` | de app |
+| `config.js` | adres van de inlogserver en de openbare Google-sleutels |
+| `pwa.js`, `sw.js`, `manifest.webmanifest`, `icons/` | installeren, werken zonder internet, bijwerken |
+| `kiezer.html`, `kiezer.js` | bestandskiezer van Google voor een gedeeld bedrijf |
+| `inlogserver/` | PHP-bestand dat gebruikers ingelogd houdt, voor `login.boerderijapp.nl` |
+| `lib/`, `fonts/` | Leaflet 1.9.4, SheetJS 0.18.5, pdf.js 3.11.174, PMTiles 4.5.0, lettertype Signika |
+
+## Gegevens
+
+Op het toestel staat alles in `localStorage` onder `boerderijhulp1`. Verander die naam niet, dan raken gebruikers hun gegevens kwijt. Online krijgt elke wijziging een nieuwe regel in het blad `Gegevens` (id, soort, tijd, JSON); per id telt de nieuwste.
+
+## Online zetten
+
+1. **GitHub Pages:** Settings → Pages → Deploy from a branch, `main`, `/ (root)`. Custom domain: `boerderijapp.nl`.
+2. **DNS van boerderijapp.nl:** A-records naar `185.199.108.153`, `185.199.109.153`, `185.199.110.153` en `185.199.111.153`; `www` als CNAME naar `jaccohe.github.io`. Zet daarna Enforce HTTPS aan.
+
+De app werkt nu, zonder inloggen. Voor accounts:
+
+3. **Google Cloud:** maak een nieuw project. Zet Google Sheets API, Google Drive API en Google Picker API aan.
+   - Branding: naam Boerderijapp, `https://boerderijapp.nl`, `/privacy.html`, `/voorwaarden.html`, geautoriseerd domein `boerderijapp.nl`. Laat het logo leeg.
+   - Data Access: alleen `.../auth/drive.file`.
+   - Audience: External, en daarna Publish app. Anders verloopt de inlog na 7 dagen.
+   - OAuth client ID (Web application): JavaScript origin `https://boerderijapp.nl`, redirect URI `https://login.boerderijapp.nl/`.
+   - API key: beperkt tot `https://boerderijapp.nl/*` en de Picker API.
+4. **Inlogserver:** maak `login.boerderijapp.nl` met HTTPS aan bij de webhosting, met het A-record naar die hosting. Zet er `inlogserver/index.php` neer, en `config.voorbeeld.php` als `config.php` met het client ID en client secret. Zet `config.php` nooit op GitHub. Het adres hoort "klaar voor gebruik" te melden.
+5. Vul `config.js` in.
+
+## Wijzigen en testen
+
+Verhoog `VERSIE` in `sw.js` bij elke wijziging; `.github/workflows/versie.yml` doet het anders zelf.
+
+```sh
+npm install
+npx playwright install chromium
+npm test
+```
+
+De tests gebruiken een nagebootst Google. De inlogservertests hebben PHP nodig.

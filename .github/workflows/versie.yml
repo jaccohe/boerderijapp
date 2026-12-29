@@ -1,0 +1,31 @@
+# Verhoogt VERSIE in sw.js als de app is gewijzigd zonder dat het nummer is opgehoogd, zodat telefoons de nieuwe versie krijgen.
+name: Versie ophogen
+on:
+  push:
+    branches: [main]
+    paths: ['*.html', '*.js', '*.css', manifest.webmanifest, 'icons/**', 'lib/**', 'fonts/**']
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: versie
+jobs:
+  ophogen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - env:
+          VOOR: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git cat-file -e "$VOOR" 2>/dev/null || exit 0
+          if git diff "$VOOR" HEAD -- sw.js | grep -q "^+const VERSIE"; then exit 0; fi
+          nu=$(grep -oP "^const VERSIE='\K[0-9]+" sw.js)
+          sed -i "s/^const VERSIE='$nu'/const VERSIE='$((nu + 1))'/" sw.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Versie $((nu + 1))"
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
