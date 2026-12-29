@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>Boerderijapp</title>
+<meta name="description" content="Webapp voor veehouderij, akkerbouw en loonwerk: percelen op de kaart, voer en kuil, brok per koe, bouwplan en werk voor de loonwerker.">
+<meta name="theme-color" content="#2c6636">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div id="app"><main id="m"></main><nav id="n" aria-label="Onderdelen"></nav></div>
+<dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
+<input type="file" id="imp" accept=".json,application/json" hidden><input type="file" id="hf" accept=".csv,.txt,.tsv,.xlsx,.xls,.pdf" hidden>
+<div id="nieuw" role="status" hidden><span>Er is een nieuwe versie</span><button type="button">Bijwerken</button></div>
+<script src="config.js"></script>
+<script src="pwa.js"></script>
+<script src="app.js"></script>
+</body></html>
