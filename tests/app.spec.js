@@ -149,8 +149,8 @@ test('bezoeker: percelen optellen, tijd uitrekenen, samenvoegen, en niets blijft
   await p.locator('[data-a="gm"]').click();await p.locator('[data-a="gleeg"]').click();await expect(p.locator('#pn')).toContainText('Tik een perceel aan');expect(p.fout).toEqual([])});
 
 test('bezoeker: afstand en oppervlakte meten',async({browser})=>{
-  const p=await bezoek(browser,[]);await p.locator('.mt [data-a="teken"]').click();await tikM(p,0,0);await tikM(p,100,0);await expect(p.locator('#pn b')).toHaveText(/^(99|100|101) meter$/);
-  await tikM(p,100,100);await tikM(p,0,100);await expect(p.locator('#pn b')).toHaveText(/^(0,9[89]|1|1,0[12]) ha$/);await expect(p.locator('#pn')).toContainText('Rondom');await foto(p,'g4');
+  const p=await bezoek(browser,[]);await p.locator('.mt [data-a="teken"]').click();await expect(p.locator('#pn')).toContainText('Tik het beginpunt aan');await tikM(p,0,0);await expect(p.locator('#pn')).toContainText('eindpunt');await tikM(p,100,0);await expect(p.locator('#pn h2')).toHaveText(/^(99|100|101) meter$/);await expect(p.locator('.leaflet-tooltip')).toHaveText(/^(99|100|101) meter$/);await foto(p,'m1');
+  await tikM(p,100,100);await expect(p.locator('#pn h2')).toHaveText(/^(199|200|201) meter$/);await expect(p.locator('#pn')).toContainText('laatste stuk');await tikM(p,0,100);await p.locator('[data-a="dm"][data-m="o"]').click();await expect(p.locator('#pn h2')).toHaveText(/^(0,9[89]|1|1,0[12]) ha$/);await expect(p.locator('#pn')).toContainText('rondom');await foto(p,'g4');
   await p.locator('[data-a="dklaar"]').click();await expect(p.locator('#pn [data-a="gloon"]')).toBeVisible();expect(p.fout).toEqual([])});
 
 test('bezoeker: opdracht delen, en de loonwerker ziet hem zonder account',async({browser})=>{
