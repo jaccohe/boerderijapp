@@ -5,19 +5,25 @@ const koe=nr=>({id:'koe-'+nr,k:'koe',nr:String(nr),u:Date.now()-1000});
 const zaai=(ctx,l)=>ctx.addInitScript(([k,l])=>{if(!localStorage.getItem(k)&&!sessionStorage.zaad){sessionStorage.zaad=1;localStorage.setItem(k,JSON.stringify(l))}},[KEY,l]);
 const lokaal=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)||'[]'),KEY);
 const online=f=>{const m={};for(const r of f.rij.slice(1)){const v=JSON.parse(r.slice(3).join(''));if(!m[v.id]||v.u>m[v.id].u)m[v.id]=v}return m};
-const nieuw=async(b,G,wie,l)=>{const c=await b.newContext({serviceWorkers:'block'});if(G)await G.zet(c,wie);if(l)await zaai(c,l);const p=await c.newPage();p.fout=fouten(p);await p.goto('/');return p};
+/* al ingelogd, met deze gegevens in Google Drive en op het toestel */
+const binnen=async(c,l)=>{const G=maak(),id='bestand-vast-0000000000';G.F[id]={id,name:'Boerderijapp – Test',ap:'1',blad:'Gegevens',rij:[['id'],...l.map(x=>[x.id,x.k,x.u,JSON.stringify(x)])],rol:{t:'owner'},open:new Set(['t'])};await G.zet(c,'t');
+  await c.addInitScript(([k,id])=>{if(!sessionStorage.in_){sessionStorage.in_=1;localStorage.setItem(k+'ses','"sessie-t"');localStorage.setItem(k+'s',JSON.stringify({id,naam:'Test',rij:2,dag:'',lees:false,uit:{}}))}},[KEY,id]);await zaai(c,l);return G};
+/* G is een nagebootst Google; zonder G en met gegevens is iemand al ingelogd, zonder allebei is het een bezoeker */
+const nieuw=async(b,G,wie,l)=>{const c=await b.newContext({serviceWorkers:'block'});if(G){await G.zet(c,wie);if(l)await zaai(c,l)}else if(l)await binnen(c,l);const p=await c.newPage();p.fout=fouten(p);await p.goto('/');return p};
 const zetKoe=(p,nr)=>(async()=>{await p.locator('#n [data-t="vee"]').click();await p.locator('main [data-a="new"][data-k="koe"]').click();await p.fill('#f-nr',String(nr));await p.locator('#ff button.p').click()})();
 const inst=p=>p.locator('#n [data-t="vandaag"]').click().then(()=>p.locator('[data-a="inst"]').click());
 
 test('zonder account: voorbeeld en alle tabs werken',async({browser})=>{
   const p=await nieuw(browser);await expect(p.locator('h1')).toHaveText('Boerderijapp');await expect(p.getByText('Inloggen met Google')).toHaveCount(1);
-  for(const k of['vee','akker','loon'])await p.check('#s-'+k);await p.locator('#mdf button.p').click();await p.locator('[data-a="demo1"]').click();
+  await expect(p.locator('#n button')).toHaveText(['Begin','Kaart']);for(const t of['vee','voer','werk','teelt','rekenen']){await p.evaluate(t=>{location.hash=t},t);await expect(p.locator('h1')).toHaveText('Boerderijapp')}await p.locator('[data-a="demo1"]').click();
   for(const[t,h]of[['vandaag',null],['vee','Vee'],['voer','Voer'],['werk','Werk'],['teelt','Teelt'],['rekenen','Rekenen']]){await p.evaluate(t=>{location.hash=t},t);if(h)await expect(p.locator('main h1').first()).toHaveText(h);expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)}
-  await p.locator('#n [data-t="land"]').click();await expect(p.locator('.leaflet-container')).toBeVisible();expect(p.fout).toEqual([])});
+  await p.locator('#n [data-t="vee"]').click();await expect(p.locator('#vb')).toContainText('niets wordt bewaard');await expect(p.locator('#vb [data-a="login"]')).toBeVisible();await zetKoe(p,777);expect(await p.evaluate(k=>[localStorage.getItem(k),localStorage.getItem(k+'c')],KEY)).toEqual([null,null]);
+  await p.locator('#n [data-t="land"]').click();await expect(p.locator('.leaflet-container')).toBeVisible();await foto(p,'v1');
+  await p.locator('#vb [data-a="demo0"]').click();await expect(p.locator('#n button')).toHaveText(['Begin','Kaart']);await expect(p.locator('#vb')).toBeHidden();await p.locator('#n [data-t="vandaag"]').click();await foto(p,'v2');expect(p.fout).toEqual([])});
 
 test('installeren en zonder internet openen',async({browser})=>{
   const c=await browser.newContext(),p=await c.newPage(),f=fouten(p);await p.goto('/');await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(()=>navigator.serviceWorker.controller);
-  await c.setOffline(true);await p.goto('/#rekenen');await expect(p.locator('h1')).toHaveText('Rekenen');await p.reload();await expect(p.locator('h1')).toHaveText('Rekenen');
+  await c.setOffline(true);await p.goto('/#land');await expect(p.locator('.leaflet-container')).toBeVisible();await p.reload();await expect(p.locator('.leaflet-container')).toBeVisible();
   expect(await p.evaluate(()=>Promise.all(['lib/leaflet.js','lib/pdf.min.js','lib/xlsx.full.min.js'].map(u=>fetch(u).then(r=>r.ok))))).toEqual([true,true,true]);expect(f).toEqual([])});
 
 test('Excel met koeien inlezen',async({browser})=>{
@@ -29,7 +35,7 @@ test('Excel met koeien inlezen',async({browser})=>{
 test('inloggen, bedrijf maken, bestaande gegevens gaan online',async({browser})=>{
   const G=maak(),groot={id:'perc-groot',k:'perc',t:'Grote kamp',ha:9,g:{type:'Polygon',coordinates:[Array.from({length:4000},(_,i)=>[5+i*1e-6,52.123456+i*1e-6])]},u:5};
   const p=await nieuw(browser,G,'jan@test.nl',[{id:'inst',k:'inst',mod:{vee:1},u:1},koe(12),groot]);
-  await p.locator('[data-a="inst"]').click();await p.getByRole('button',{name:'Inloggen met Google'}).click();
+  await p.getByRole('button',{name:'Inloggen met Google'}).click();
   await expect(p.locator('#dlg h2')).toHaveText('Je bent ingelogd');expect(p.url()).toBe('http://localhost:4180/');
   await p.fill('#on-n','Hoeve Test');await p.locator('#onf button.p').click();await expect(p.locator('#dlg')).toBeHidden();
   const f=()=>Object.values(G.F)[0];await expect.poll(()=>Object.keys(online(f())).length).toBe(3);expect(f().blad).toBe('Gegevens');expect(f().name).toBe('Boerderijapp – Hoeve Test');
@@ -39,7 +45,7 @@ test('inloggen, bedrijf maken, bestaande gegevens gaan online',async({browser})=
 
 test('twee telefoons blijven gelijk, ook na werken zonder internet',async({browser})=>{
   const G=maak(),a=await nieuw(browser,G,'jan@test.nl',[{id:'inst',k:'inst',mod:{vee:1},u:1},koe(12)]);
-  await a.locator('[data-a="inst"]').click();await a.getByRole('button',{name:'Inloggen met Google'}).click();await a.fill('#on-n','Hoeve');await a.locator('#onf button.p').click();await expect(a.locator('#dlg')).toBeHidden();
+  await a.getByRole('button',{name:'Inloggen met Google'}).click();await a.fill('#on-n','Hoeve');await a.locator('#onf button.p').click();await expect(a.locator('#dlg')).toBeHidden();
   const f=Object.values(G.F)[0];
   const b=await nieuw(browser,G,'jan@test.nl');await b.getByRole('button',{name:'Inloggen met Google'}).click();await b.locator('#n [data-t="vee"]').click();await expect(b.locator('#kl')).toContainText('12');
   G.stuk=true;await zetKoe(b,55);await b.waitForTimeout(1600);await inst(b);await expect(b.locator('#dlg')).toContainText('wacht');await b.locator('[data-a="dicht"]').first().click();
@@ -50,7 +56,7 @@ test('twee telefoons blijven gelijk, ook na werken zonder internet',async({brows
 
 test('delen: uitnodigen, link openen en alleen meekijken',async({browser})=>{
   const G=maak(),a=await nieuw(browser,G,'jan@test.nl',[{id:'inst',k:'inst',mod:{vee:1},u:1},koe(12)]);
-  await a.locator('[data-a="inst"]').click();await a.getByRole('button',{name:'Inloggen met Google'}).click();await a.fill('#on-n','Hoeve');await a.locator('#onf button.p').click();await expect(a.locator('#dlg')).toBeHidden();
+  await a.getByRole('button',{name:'Inloggen met Google'}).click();await a.fill('#on-n','Hoeve');await a.locator('#onf button.p').click();await expect(a.locator('#dlg')).toBeHidden();
   await inst(a);await a.locator('[data-a="odeel"]').click();await a.fill('#od-e','piet@test.nl');await a.selectOption('#od-r','reader');await a.locator('#odf button.p').click();await expect(a.locator('#od-l')).toContainText('piet@test.nl');
   const f=Object.values(G.F)[0];
   const c=await browser.newContext({serviceWorkers:'block'});await G.zet(c,'piet@test.nl');await c.route('https://apis.google.com/**',r=>r.abort());const p=await c.newPage();
@@ -63,16 +69,16 @@ test('delen: uitnodigen, link openen en alleen meekijken',async({browser})=>{
 
 test('uitgelogd door Google: gegevens blijven, en uitloggen wist het toestel',async({browser})=>{
   const G=maak(),a=await nieuw(browser,G,'jan@test.nl',[{id:'inst',k:'inst',mod:{vee:1},u:1},koe(12)]);
-  await a.locator('[data-a="inst"]').click();await a.getByRole('button',{name:'Inloggen met Google'}).click();await a.fill('#on-n','Hoeve');await a.locator('#onf button.p').click();await expect(a.locator('#dlg')).toBeHidden();
+  await a.getByRole('button',{name:'Inloggen met Google'}).click();await a.fill('#on-n','Hoeve');await a.locator('#onf button.p').click();await expect(a.locator('#dlg')).toBeHidden();
   G.uit=true;await a.evaluate(k=>localStorage.removeItem(k+'tok'),KEY);await a.reload();await expect(a.getByText('Je bent uitgelogd')).toBeVisible();expect((await lokaal(a)).length).toBe(2);
   G.uit=false;await a.getByRole('button',{name:'Inloggen met Google'}).click();await expect(a.getByText('Je bent uitgelogd')).toHaveCount(0);
-  await inst(a);await a.locator('[data-a="uitlog"]').click();await expect(a.getByText('Wat ga je gebruiken?')).toBeVisible();expect(await a.evaluate(()=>localStorage.length)).toBe(0);expect(Object.keys(online(Object.values(G.F)[0])).length).toBe(2)});
+  await inst(a);await a.locator('[data-a="uitlog"]').click();await expect(a.getByText('Je eigen account')).toBeVisible();expect(await a.evaluate(()=>localStorage.length)).toBe(0);expect(Object.keys(online(Object.values(G.F)[0])).length).toBe(2)});
 
 test('vreemde inlogterugkeer wordt geweigerd',async({browser})=>{
   const p=await nieuw(browser,maak(),'x');await p.goto('/?login=ok#k=vals&s=gestolen');await expect(p.locator('#toast')).toContainText('niet gelukt');expect(await p.evaluate(k=>localStorage.getItem(k+'ses'),KEY)).toBeNull()});
 
 test('landkaart op desktop: menuknop rechtsboven, menu eronder, kaart ertussen vrij',async({browser})=>{
-  const c=await browser.newContext({viewport:{width:1440,height:900},isMobile:false,hasTouch:false,serviceWorkers:'block'});await zaai(c,[{id:'inst',k:'inst',mod:{akker:1},u:1}]);const p=await c.newPage();
+  const c=await browser.newContext({viewport:{width:1440,height:900},isMobile:false,hasTouch:false,serviceWorkers:'block'});await binnen(c,[{id:'inst',k:'inst',mod:{akker:1},u:1}]);const p=await c.newPage();
   await p.goto('/#land');await expect(p.locator('.leaflet-container')).toBeVisible();const knop=p.locator('.mt [data-a="menu"]');
   const k=await knop.boundingBox();expect(k.x+k.width).toBeCloseTo(1430,0);
   expect(await p.evaluate(y=>!!document.elementFromPoint(720,y).closest('#map'),k.y+k.height/2)).toBe(true);
@@ -104,7 +110,7 @@ test('twee landen samenvoegen laat er een over, en stoppen verandert niets',asyn
   expect(await land(p)).toEqual([['Noord','a,b,c']]);expect((await lokaal(p)).find(x=>x.id==='d').ld).toBe('');expect(p.fout).toEqual([])});
 
 test('een perceel dat nog niet van jou is wordt bij samenvoegen toegevoegd',async({browser})=>{
-  const c=await browser.newContext({serviceWorkers:'block'});await zaai(c,[{id:'inst',k:'inst',mod:{akker:1},u:1},vlak('Voor',0,0,200,200)]);
+  const c=await browser.newContext({serviceWorkers:'block'});await binnen(c,[{id:'inst',k:'inst',mod:{akker:1},u:1},vlak('Voor',0,0,200,200)]);
   await rvo(c,[vlak('x',0,208,200,200)]);
   const p=await c.newPage();p.fout=fouten(p);const klaar=p.waitForResponse(/gewaspercelen/);await p.goto('/#land');await klaar;await p.waitForTimeout(500);
   const m=async()=>{const b=await p.locator('.leaflet-tooltip',{hasText:'Voor'}).last().boundingBox();return[b.x+b.width/2,b.y+b.height/2]};
@@ -123,3 +129,56 @@ test('percelen die in elkaar liggen zitten aan elkaar vast en worden een land zo
   await tikOp(p,'Rand');await p.locator('[data-a="pmeer"]').click();await p.locator('#dlg [data-a="ldn"]').click();await p.locator('#z-Buiten').check();await p.locator('#z-Midden').check();await expect(p.locator('#l-s')).toContainText('16 ha in 3 percelen');
   await p.fill('#l-t','Heel veld');await p.locator('#lf button.p').click();await expect(p.locator('#dlg')).toBeHidden();expect(await land(p)).toEqual([['Heel veld','Buiten,Midden,Rand']]);
   await p.waitForTimeout(400);if(process.env.PLAAT)await p.screenshot({path:process.env.PLAAT+'/heel.png'});expect(p.fout).toEqual([])});
+
+/* zonder account */
+const bezoek=async(b,f,G)=>{const c=await b.newContext({serviceWorkers:'block'});if(G)await G.zet(c,'jan@test.nl');await rvo(c,f);await c.addInitScript(k=>{if(!localStorage.getItem(k+'k'))localStorage.setItem(k+'k','[52.1018,5.5015,16]')},KEY);
+  const p=await c.newPage();p.fout=fouten(p);const klaar=p.waitForResponse(/gewaspercelen/);await p.goto('/#land');await klaar;await p.waitForTimeout(500);return p};
+/* tik op een plek in meters vanaf de hoek van vlak(0,0) */
+const tikM=async(p,x,y)=>{await p.waitForTimeout(350);const[la,lo,z]=await p.evaluate(k=>JSON.parse(localStorage.getItem(k+'k')),KEY),b=await p.locator('#map').boundingBox(),W=(o,a)=>[(o+180)/360*256*2**z,(1-Math.asinh(Math.tan(a*Math.PI/180))/Math.PI)/2*256*2**z],m=W(lo,la),q=W(5.5+x/68500,52.1+y/111250);await p.mouse.click(b.x+b.width/2+q[0]-m[0],b.y+b.height/2+q[1]-m[1])};
+const foto=(p,n)=>process.env.PLAAT?p.screenshot({path:process.env.PLAAT+'/'+n+'.png'}):null;
+const buren=[vlak('a',0,0,200,200),vlak('b',0,208,200,200)];
+
+test('bezoeker: percelen optellen, tijd uitrekenen, samenvoegen, en niets blijft op het toestel',async({browser})=>{
+  const p=await bezoek(browser,buren);await expect(p.locator('#pn')).toContainText('Tik een perceel aan');await foto(p,'g1');
+  await tikM(p,100,100);await expect(p.locator('#pn h2')).toHaveText('4 ha');await tikM(p,100,300);await expect(p.locator('#pn')).toContainText('2 percelen samen');await expect(p.locator('#pn h2')).toHaveText('8 ha');
+  await p.fill('#hu','3');await expect(p.locator('#huo')).toHaveText('± 2 uur 40 min');await foto(p,'g2');
+  await p.locator('[data-a="gsam"]').click();await expect(p.locator('.leaflet-tooltip')).toHaveCount(1);await expect(p.locator('.leaflet-tooltip')).toHaveText('Land 1, 8 ha');await expect(p.locator('[data-a="gsam"]')).toHaveCount(0);await foto(p,'g3');
+  expect(await lokaal(p)).toEqual([]);await p.reload();await expect(p.locator('#pn h2')).toHaveText('8 ha');
+  await p.waitForTimeout(500);await tikM(p,100,350);await p.locator('[data-a="ldx"]').click();await expect(p.locator('[data-a="gsam"]')).toBeVisible();
+  await tikM(p,100,350);await p.locator('[data-a="gweg"]').click();await expect(p.locator('#pn h2')).toHaveText('4 ha');
+  await p.locator('[data-a="gleeg"]').click();await expect(p.locator('#pn')).toContainText('Tik een perceel aan');expect(p.fout).toEqual([])});
+
+test('bezoeker: afstand en oppervlakte meten',async({browser})=>{
+  const p=await bezoek(browser,[]);await p.locator('.mt [data-a="teken"]').click();await tikM(p,0,0);await tikM(p,100,0);await expect(p.locator('#pn b')).toHaveText(/^(99|100|101) meter$/);
+  await tikM(p,100,100);await tikM(p,0,100);await expect(p.locator('#pn b')).toHaveText(/^(0,9[89]|1|1,0[12]) ha$/);await expect(p.locator('#pn')).toContainText('Rondom');await foto(p,'g4');
+  await p.locator('[data-a="dklaar"]').click();await expect(p.locator('#pn [data-a="gloon"]')).toBeVisible();expect(p.fout).toEqual([])});
+
+test('bezoeker: opdracht delen, en de loonwerker ziet hem zonder account',async({browser})=>{
+  const p=await bezoek(browser,buren);await tikM(p,100,100);await tikM(p,100,300);await expect(p.locator('#pn')).toContainText('2 percelen');await p.locator('[data-a="gsam"]').click();await p.locator('[data-a="gloon"]').click();
+  await expect(p.locator('#o-t')).toHaveText('Samen 8 ha');await p.selectOption('#o-s','Maaien');await p.fill('#o-van','Jansen');await p.fill('#o-n','Let op de sloot');await p.locator('#of button.p').click();
+  await expect(p.locator('#o-img img').first()).toBeVisible({timeout:20000});await expect(p.locator('[data-a="ook"]')).toHaveCount(0);await foto(p,'g5');
+  const u=await p.locator('#dlg a',{hasText:'Bekijk als loonwerker'}).getAttribute('href');expect(await p.locator('#o-b').inputValue()).toContain(u);expect(await lokaal(p)).toEqual([]);
+  const G=maak(),c=await browser.newContext({serviceWorkers:'block'});await G.zet(c,'piet@test.nl');const q=await c.newPage();q.fout=fouten(q);await q.goto(u);
+  await expect(q.locator('main h1')).toHaveText('Maaien');await expect(q.locator('main')).toContainText('Let op de sloot');await expect(q.locator('main section')).toContainText('8 ha');await q.fill('#hu','4');await expect(q.locator('#huo')).toHaveText('± 2 uur');await foto(q,'g6');
+  /* bewaren vraagt om een account en komt daarna terug bij de opdracht */
+  await q.locator('[data-a="obew"]').click();await q.locator('#dlg [data-a="login"]').click();await q.fill('#on-n','Loonbedrijf Piet');await q.locator('#onf button.p').click();await expect(q.locator('main h1')).toHaveText('Maaien');
+  await q.locator('[data-a="obew"]').click();await expect.poll(()=>Object.values(online(Object.values(G.F)[0]||{rij:[]})).some(x=>x.k==='lw'&&x.van==='Jansen')).toBe(true);expect([...p.fout,...q.fout]).toEqual([])});
+
+test('aangetikte percelen gaan na het inloggen mee, zonder dubbele',async({browser})=>{
+  const G=maak(),p=await bezoek(browser,buren,G);const kies=async()=>{await tikM(p,100,100);await tikM(p,100,300);await p.locator('[data-a="gsam"]').click();await p.locator('#pn [data-a="login"]').click()};
+  await kies();await p.fill('#on-n','Hoeve');await p.locator('#onf button.p').click();await expect(p.locator('#dlg h2')).toHaveText('Je percelen bewaren?');await p.locator('[data-a="gbew"]').click();
+  const l=()=>Object.values(online(Object.values(G.F)[0]));await expect.poll(()=>l().filter(x=>x.k==='perc').length).toBe(2);expect(l().filter(x=>x.k==='land').length).toBe(1);
+  await p.locator('[data-a="inst"]').click();await p.locator('[data-a="uitlog"]').click();await expect(p.getByText('Je eigen account')).toBeVisible();
+  await p.evaluate(k=>localStorage.setItem(k+'k','[52.1018,5.5015,16]'),KEY);const klaar=p.waitForResponse(/gewaspercelen/);await p.goto('/?x#land');await klaar;await p.waitForTimeout(500);
+  await kies();await p.locator('[data-a="gbew"]').click();await expect(p.locator('#toast')).toContainText('had je al');expect((await lokaal(p)).filter(x=>x.k==='perc'&&!x.del).length).toBe(2);expect(p.fout).toEqual([])});
+
+test('oude gegevens zonder account blijven staan tot je inlogt',async({browser})=>{
+  const G=maak(),p=await nieuw(browser,G,'jan@test.nl',[{id:'inst',k:'inst',mod:{vee:1},u:1},koe(12)]);
+  await p.goto('/?x#land');await expect(p.getByText('Je gegevens staan nog op dit toestel')).toBeVisible();await foto(p,'g7');
+  const d=p.waitForEvent('download');await p.locator('[data-a="exp"]').click();expect(require('fs').readFileSync(await(await d).path(),'utf8')).toContain('koe-12');
+  await p.locator('#n [data-t="land"]').click();await expect(p.locator('.leaflet-container')).toBeVisible();expect((await lokaal(p)).some(x=>x.nr==='12')).toBe(true);expect(p.fout).toEqual([])});
+
+test('inlog verloopt terwijl een formulier openstaat: invoer gaat niet verloren',async({browser})=>{
+  const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},u:1},koe(12)]);await p.locator('#n [data-t="vee"]').click();await p.locator('main [data-a="new"][data-k="koe"]').click();await p.fill('#f-nr','88');
+  await p.evaluate(k=>localStorage.removeItem(k+'ses'),KEY);await p.locator('#ff button.p').click();await expect(p.getByText('Je bent uitgelogd')).toBeVisible();await expect(p.locator('main')).toContainText('wijziging');
+  expect((await lokaal(p)).some(x=>x.nr==='88')).toBe(true);expect(await p.evaluate(k=>Object.keys(JSON.parse(localStorage.getItem(k+'s')).uit).length,KEY)).toBeGreaterThan(0)});
