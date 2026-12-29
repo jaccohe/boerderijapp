@@ -213,9 +213,9 @@ test('installatiebalk op de computer',async({browser})=>{
 
 test('bezoeker: samengevoegd land delen, en de ontvanger ziet het zonder account',async({browser})=>{
   const p=await bezoek(browser,buren);await tikM(p,100,100);await tikM(p,100,300);await p.locator('[data-a="gsam"]').click();await foto(p,'d1');await p.locator('#pn [data-a="deel"]').click();
-  await expect(p.locator('#dlg h2')).toHaveText('Land 1');await expect(p.locator('#o-img img').first()).toBeVisible({timeout:20000});await expect(p.locator('#dlg [data-a="pdeel"]')).toBeVisible();await foto(p,'d2');
-  const t=new URL(await p.locator('#dlg a',{hasText:'WhatsApp'}).getAttribute('href')).searchParams.get('text');expect(t).toMatch(/^Land 1: 8 ha\nBekijk op de kaart: http/);expect(await lokaal(p)).toEqual([]);
-  const q=await nieuw(browser);await q.goto(t.split('kaart: ')[1]);await q.reload();await expect(q.locator('main h1')).toHaveText('8 ha');await expect(q.locator('.leaflet-tooltip')).toHaveText('Land 1, 8 ha');await expect(q.locator('[data-a="oaf"],[data-a="obew"]')).toHaveCount(0);
+  await expect(p.locator('#dlg h2')).toHaveText('Land 1');await expect(p.locator('#o-img img').first()).toBeVisible({timeout:20000});await expect(p.locator('#dlg [data-a="pdeel"]')).toBeVisible();await p.fill('#dl-n','Graag <voor> vrijdag');await p.waitForTimeout(3500);await foto(p,'d2');
+  const t=new URL(await p.locator('#dlg a',{hasText:'WhatsApp'}).getAttribute('href')).searchParams.get('text');expect(t).toMatch(/^Land 1: 8 ha\nGraag <voor> vrijdag\nBekijk op de kaart: http/);expect(await lokaal(p)).toEqual([]);
+  const q=await nieuw(browser);await q.goto(t.split('kaart: ')[1]);await q.reload();await expect(q.locator('main h1')).toHaveText('8 ha');await expect(q.locator('main')).toContainText('Graag <voor> vrijdag');await expect(q.locator('.leaflet-tooltip')).toHaveText('Land 1, 8 ha');await expect(q.locator('[data-a="oaf"],[data-a="obew"]')).toHaveCount(0);
   await q.locator('[data-a="osel"]').click();await expect(q.locator('#pn')).toContainText('Route');await expect(q.locator('#pn [data-a="oaf"]')).toHaveCount(0);await foto(q,'d3');await q.locator('[data-a="naark"]').click();await expect(q.locator('#pn')).toContainText('Tik een perceel aan');expect([...p.fout,...q.fout]).toEqual([])});
 
 test('met account: een eigen land delen vanuit het perceel',async({browser})=>{
