@@ -182,3 +182,31 @@ test('inlog verloopt terwijl een formulier openstaat: invoer gaat niet verloren'
   const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},u:1},koe(12)]);await p.locator('#n [data-t="vee"]').click();await p.locator('main [data-a="new"][data-k="koe"]').click();await p.fill('#f-nr','88');
   await p.evaluate(k=>localStorage.removeItem(k+'ses'),KEY);await p.locator('#ff button.p').click();await expect(p.getByText('Je bent uitgelogd')).toBeVisible();await expect(p.locator('main')).toContainText('wijziging');
   expect((await lokaal(p)).some(x=>x.nr==='88')).toBe(true);expect(await p.evaluate(k=>Object.keys(JSON.parse(localStorage.getItem(k+'s')).uit).length,KEY)).toBeGreaterThan(0)});
+
+/* installeren: de browser meldt zelf dat het kan, dat bootsen we na */
+const kanInst=(p,uitkomst)=>p.evaluate(u=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=()=>{window.gevraagd=1};e.userChoice=Promise.resolve({outcome:u});dispatchEvent(e)},uitkomst);
+const past=p=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+
+test('installatiebalk: wegklikken zegt waar het later kan, en daar staat het ook',async({browser})=>{
+  const p=await nieuw(browser);await expect(p.locator('#in')).toBeHidden();await kanInst(p,'accepted');await expect(p.locator('#in')).toBeVisible();expect(await past(p)).toBe(true);await foto(p,'i1');
+  await p.locator('#in [data-a="pwaweg"]').click();await expect(p.locator('#in')).toBeHidden();await expect(p.locator('#toast')).toContainText('onderaan bij Begin');await foto(p,'i2');
+  await expect(p.locator('main .pwa [data-a="pwain"]')).toBeVisible();
+  await p.reload();await kanInst(p,'accepted');await expect(p.locator('main .pwa [data-a="pwain"]')).toBeVisible();await expect(p.locator('#in')).toBeHidden();
+  await p.locator('main .pwa [data-a="pwain"]').click();expect(await p.evaluate(()=>window.gevraagd)).toBe(1);await expect(p.locator('main .pwa')).toBeHidden();expect(p.fout).toEqual([])});
+
+test('installatiebalk: ingelogd en alleen de kaart noemen de goede plek, ook na annuleren',async({browser})=>{
+  const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},u:1}]);await kanInst(p,'dismissed');await p.locator('#in [data-a="pwain"]').click();
+  await expect(p.locator('#toast')).toContainText('bij Vandaag, onder Instellingen');await expect(p.locator('#in')).toBeHidden();await inst(p);await expect(p.locator('#dlg .pwa')).toContainText('menu van je browser');
+  const q=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{},u:1}]);await q.goto('/?x#land');await expect(q.locator('.leaflet-container')).toBeVisible();
+  /* de kaart zelf blijft vrij */
+  await kanInst(q,'accepted');await expect(q.locator('#in')).toBeHidden();await foto(q,'i3');await q.evaluate(()=>{location.hash='rekenen'});await expect(q.locator('#in')).toBeVisible();
+  await q.locator('#in [data-a="pwaweg"]').click();await expect(q.locator('#toast')).toContainText('in het menu op de kaart');await q.evaluate(()=>{location.hash='land'});
+  await q.locator('.mt [data-a="menu"]').click();await q.locator('[data-a="instk"]').click();await expect(q.locator('#dlg .pwa [data-a="pwain"]')).toBeVisible();expect([...p.fout,...q.fout]).toEqual([])});
+
+test('installatiebalk op iPhone geeft uitleg, en blijft weg bij een opdracht',async({browser})=>{
+  const c=await browser.newContext({serviceWorkers:'block',viewport:{width:375,height:667},userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1'}),p=await c.newPage();p.fout=fouten(p);
+  await p.goto('/');await expect(p.locator('#in')).toContainText('Zet op beginscherm');await expect(p.locator('#in [data-a="pwain"]')).toHaveCount(0);expect(await past(p)).toBe(true);await foto(p,'i4');
+  await p.evaluate(()=>window.pwa.balk(''));await expect(p.locator('#in')).toBeHidden();expect(p.fout).toEqual([])});
+
+test('installatiebalk op de computer',async({browser})=>{
+  const c=await browser.newContext({viewport:{width:1280,height:800},isMobile:false,hasTouch:false,serviceWorkers:'block'}),p=await c.newPage();await p.goto('/');await kanInst(p,'accepted');await expect(p.locator('#in')).toContainText('Installeer de app');await foto(p,'i5')});
