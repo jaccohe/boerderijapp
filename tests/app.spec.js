@@ -70,3 +70,10 @@ test('uitgelogd door Google: gegevens blijven, en uitloggen wist het toestel',as
 
 test('vreemde inlogterugkeer wordt geweigerd',async({browser})=>{
   const p=await nieuw(browser,maak(),'x');await p.goto('/?login=ok#k=vals&s=gestolen');await expect(p.locator('#toast')).toContainText('niet gelukt');expect(await p.evaluate(k=>localStorage.getItem(k+'ses'),KEY)).toBeNull()});
+
+test('landkaart op desktop: menuknop rechtsboven, menu eronder, kaart ertussen vrij',async({browser})=>{
+  const c=await browser.newContext({viewport:{width:1440,height:900},isMobile:false,hasTouch:false,serviceWorkers:'block'});await zaai(c,[{id:'inst',k:'inst',mod:{akker:1},u:1}]);const p=await c.newPage();
+  await p.goto('/#land');await expect(p.locator('.leaflet-container')).toBeVisible();const knop=p.locator('.mt [data-a="menu"]');
+  const k=await knop.boundingBox();expect(k.x+k.width).toBeCloseTo(1430,0);
+  expect(await p.evaluate(y=>!!document.elementFromPoint(720,y).closest('#map'),k.y+k.height/2)).toBe(true);
+  await knop.click();const m=await p.locator('.mt .mn').boundingBox();expect(m.x+m.width).toBeCloseTo(1430,0);expect(m.width).toBeLessThanOrEqual(320);expect(m.y).toBeGreaterThanOrEqual(k.y+k.height)});
