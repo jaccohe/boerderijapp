@@ -79,3 +79,4 @@ summary{cursor:pointer;min-height:44px;display:list-item;padding:9px 0;border-to
 @media(max-width:380px){.mt .tb button{padding:4px 10px;font-size:15px}}
 /* op de kaart staat de melding boven, zodat de knoppen in het paneel vrij blijven */
 body:has(#pn:not([hidden])) #toast{bottom:auto;top:120px}
+.kl .on{grid-column:2/-1}.kl:has([data-kp]:not(:checked)) .on{display:none}
