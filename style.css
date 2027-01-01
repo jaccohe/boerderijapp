@@ -111,3 +111,7 @@ dialog.zij{position:fixed;left:auto;right:0;bottom:0;margin:0;width:440px;height
 /* grashoogte op de werkkaart: alleen bij maaien en inkuilen. Onder het perceel naast de opmerking */
 #of:not(.gras) .gh{display:none}.kl .gh{grid-column:3;grid-row:2}.gras .kl:has(.gh) .on{grid-column:2}.kl:has([data-kp]:not(:checked)) .gh{display:none}
 .bt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:6px}.bt th,.bt td{padding:7px 4px;border-top:1px solid var(--line);text-align:right;font-weight:400}.bt thead th{border:0;color:var(--mid)}.bt th:first-child{text-align:left}
+
+/* verdelen op een kaartje */
+.ka{display:block;width:100%;max-height:min(46vh,440px);background:light-dark(#d9e8c8,#233a2b);border-radius:10px;user-select:none}.ka text{fill:#17251c;stroke:#fff;stroke-width:.28em;paint-order:stroke;stroke-linejoin:round;font-weight:700;pointer-events:none}.ka .dg{cursor:grab;touch-action:none}#ka-n{white-space:nowrap}
+.kal{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 12px}.kal b{font-weight:600}.how summary{font-size:16px}
