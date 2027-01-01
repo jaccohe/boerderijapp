@@ -32,7 +32,8 @@ nav button[aria-current=page]{background:#fff;color:#1d4a26;font-weight:700}
 .hero svg{display:block;width:100%;height:clamp(230px,38vh,340px)}
 .hero div{position:absolute;left:max(16px,calc(50% - 434px));top:16px;color:#14301f;max-width:62%}
 .hero p{font-weight:500;margin-top:4px}
-.hero button{position:absolute;right:12px;top:12px;background:#ffffffd9;color:#14301f}
+.hero span{position:absolute;right:12px;top:12px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:60%}@media(max-width:379px){.hero.laag span{max-width:40%}}.hero button{background:#ffffffd9;color:#14301f}
+.hero.laag svg{height:120px}.hero.laag h1{font-size:25px}@media(max-width:759px){.hero.laag div{max-width:42%}.hero.laag button{padding:6px 11px;font-size:16px}}
 @media(max-width:759px){.hero h1{font-size:29px}.hero .cow{transform:translate(520px,244px) scale(.92)}}
 .warn{background:var(--brick);color:#fff;padding:14px max(16px,calc(50% - 434px))}
 .warn button{background:none;color:#fff;text-align:left;width:100%;padding:6px 0;display:flex;gap:10px;align-items:center;font-weight:500}
@@ -91,3 +92,6 @@ body:has(#pn:not([hidden])) #toast{bottom:auto;top:120px}
 .nk{display:flex;justify-content:space-between;align-items:center;gap:10px}.nk b{font-weight:600}.nu{margin:0;padding-left:20px;display:grid;gap:6px}details .nu+p{padding:8px 0}
 /* pdf in de app */
 #pdfv{overflow-x:auto;display:grid;gap:10px;justify-items:start}#pdfv canvas{display:block;width:100%;aspect-ratio:595/842;background:#fff;border:1px solid var(--line);cursor:zoom-in}#pdfv.groot canvas{width:220%;cursor:zoom-out}dialog:has(#pdfv){width:min(760px,calc(100vw - 12px));padding:12px;max-height:96%}
+
+/* locatie met dieren: tik op de naam om te kijken */
+.lc h3{font-size:21px;line-height:1.2}.lc h3 button{background:none;padding:0;font-weight:600;text-align:left}
