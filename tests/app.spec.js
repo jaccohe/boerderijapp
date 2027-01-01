@@ -290,3 +290,24 @@ test('link van vorig jaar opent met de oude grens als de nieuwe kaart niet past'
   const p=await kaart(browser,[vlak('Noord',0,0,200,200,{src:'x',gj:2026})]);await tikOp(p,'Noord');await p.locator('#pn [data-a="pmeer"]').click();await p.locator('#dlg [data-a="deel"]').click();const u=/http\S+#k=\S+/.exec(new URL(await p.locator('#dl-w').getAttribute('href')).searchParams.get('text'))[0];
   for(const nw of[vlak('',0,0,200,400),vlak('',0,0,200,200.5),vlak('',900,0,50,50)]){const q=await nieuw(browser);await rvoJr(q.context(),2026,[vlak('oud',0,0,200,200)]);await vakjes(q.context(),2027,[nw]);await q.goto(u);await expect(q.locator('.leaflet-tooltip')).toHaveCount(1);
     await expect(q.locator('main')).not.toContainText(/(van|bij) RVO/);await expect(q.locator('main h1')).toHaveText('4 ha');expect(q.fout).toEqual([])}});
+
+/* kaartvakjes van een ouder jaar met een perceel (breedte en hoogte in meter) dat over veel vakjes loopt */
+const oudeKaart=(c,b,h)=>c.addInitScript(([b,h])=>{const v=n=>{const o=[];while(n>127){o.push(n%128+128);n=Math.floor(n/128)}return[...o,n]},z=n=>v(n<0?-2*n-1:2*n),t=s=>[...new TextEncoder().encode(s)],f=(k,d)=>[...v(k*8+2),...v(d.length),...d],P=(lo,la,n)=>[(lo+180)/360*n,(1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*n];
+  window.pmtiles={PMTiles:class{constructor(u){this.j=+/_(\d{4})\.pmtiles/.exec(u)[1]}async getZxy(Z,X,Y){const n=2**Z,[x0,y1]=P(5.5,52.1,n),[x1,y0]=P(5.5+b/68500,52.1+h/111250,n),k=q=>Math.round(Math.min(1.02,Math.max(-.02,q))*4096),[a,d,e,g]=[k(x0-X),k(y0-Y),k(x1-X),k(y1-Y)];if(a>=e||d>=g)return undefined;
+    const geo=[9,...z(a),...z(d),26,...z(e-a),...z(0),...z(0),...z(g-d),...z(a-e),...z(0),15],ft=[...f(2,[0,0,1,1]),24,3,...f(4,geo)];
+    return{data:Uint8Array.from(f(3,[...f(1,t('p')),...f(2,ft),...f(3,t('gewas')),...f(3,t('category')),...f(4,f(1,t('Tarwe '+this.j))),...f(4,f(1,t('Bouwland'))),40,...v(4096),120,2])).buffer}}}}},[b,h]);
+
+test('wisselen tussen jaren: voorlopig of definitief, oude jaren alleen om te kijken, hele oppervlakte',async({browser})=>{
+  const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{akker:1},u:1}]),c=p.context();await rvoJr(c,2026,[vlak('oud',0,0,200,200)]);await vakjes(c,2027,[vlak('nieuw',0,0,200,200)]);await oudeKaart(c,3000,1000);
+  await p.evaluate(k=>localStorage.setItem(k+'k','[52.1009,5.50146,16]'),KEY);await p.goto('/#land');await p.reload();const k=p.locator('#jr'),pn=p.locator('#pn');await expect(k).toHaveText('2027 voorlopig');
+  const kies=async j=>{await k.click();await p.locator(`.jl [data-j="${j}"]`).click();await p.waitForTimeout(700)};await k.click();await expect(p.locator('.jl button')).toHaveCount(19);await expect(p.locator('.jl button').nth(1)).toHaveText('2026definitief');await k.click();await expect(p.locator('.jl')).toHaveCount(0);
+  await kies(2026);await expect(k).toHaveText('2026 definitief');await tikM(p,100,100);await expect(pn).toContainText('4 ha');await expect(pn).toContainText('Grasland, definitieve opgave 2026');await expect(pn.locator('[data-a="mijn"]')).toHaveCount(0);
+  await kies(2015);await expect(pn).toBeHidden();await tikM(p,100,100);await expect(pn).toContainText('Tarwe 2015, definitieve opgave 2015');await expect(pn.locator('h2')).toHaveText(/^(299|300|301)(,\d+)? ha$/);await foto(p,'j1');
+  await kies(2027);await expect(k).toHaveText('2027 voorlopig');await tikM(p,100,100);await expect(pn).toContainText('Snijmaïs, voorlopige opgave 2027');await pn.locator('[data-a="mijn"]').click();await p.locator('#dlg [data-a="dicht"]').first().click();
+  /* een eigen perceel staat ook op de oude kaart, en samenvoegen zet het nieuwste jaar terug */
+  await kies(2015);await expect(p.locator('.leaflet-tooltip')).toHaveCount(1);expect((await lokaal(p)).filter(x=>x.k==='perc').map(x=>x.gj)).toEqual([2027]);
+  await p.locator('.mt [data-a="menu"][data-m="m"]').click();await p.locator('.mn [data-a="sv"]').click();await expect(k).toHaveCount(0);await pn.locator('[data-a="sv"]').click();await expect(k).toHaveText('2027 voorlopig');expect(p.fout).toEqual([])});
+
+test('bezoeker: in een oud jaar tikken voegt niets toe',async({browser})=>{
+  const p=await nieuw(browser),c=p.context();await rvoJr(c,2026,[vlak('oud',0,0,200,200)]);await vakjes(c,2027,[vlak('nieuw',0,0,200,200)]);await p.evaluate(k=>localStorage.setItem(k+'k','[52.1009,5.50146,16]'),KEY);await p.goto('/#land');
+  await p.locator('#jr').click();await p.locator('.jl [data-j="2026"]').click();await p.waitForTimeout(700);await tikM(p,100,100);await expect(p.locator('#pn')).toContainText('definitieve opgave 2026');await expect(p.locator('.leaflet-tooltip')).toHaveCount(0);await p.locator('#pn [data-a="lsel"]').click();await expect(p.locator('#pn')).toBeHidden();expect(p.fout).toEqual([])});
