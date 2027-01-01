@@ -934,3 +934,7 @@ test('ontvangen werkkaart: een gewijzigde vervangt de oude, met vinkjes, en een 
   /* een link zonder nummer, van voor deze versie, blijft werken */
   const oud=await q.evaluate(()=>{const w=schrijver();w.v(1);w.v(0);w.t('Hooi halen');w.v(0);w.t('');w.v(0);w.t('Piet');w.v(1);w.v(0);w.t('Kamp');w.v(400);return w.uit()});await open('/#k='+oud);await expect(q.locator('main h1')).toHaveText('Hooi halen');await expect(b).toHaveCount(0);await q.locator('main [data-a="loon"]').click();await expect(it).toHaveCount(2);
   expect([...p.fout,...q.fout]).toEqual([])});
+
+test('bezoeker: broksilo uitrekenen zonder inloggen',async({browser})=>{
+  const p=await nieuw(browser);await p.evaluate(()=>{location.hash='reken-brok'});await expect(p.locator('#out')).toContainText('14 dagen');await p.fill('#c-brok-t','8,5');await expect(p.locator('#out')).toContainText('20 dagen');await p.fill('#c-brok-k','0');await expect(p.locator('#out')).toContainText('kan geen 0 zijn');
+  await p.evaluate(()=>{location.hash='reken-bult'});await p.selectOption('#b-si','+');await expect(p.locator('#f-op option')).toHaveCount(2);expect(await lokaal(p)).toEqual([]);expect(p.fout).toEqual([])});
