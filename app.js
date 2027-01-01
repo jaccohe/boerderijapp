@@ -1147,27 +1147,45 @@ function lezer(h){const b=Uint8Array.from(atob(h.replace(/-/g,'+').replace(/_/g,
 const rvoM=p=>{const m=midden(p),R=[m,...punten(p.g).sort((a,b)=>Math.hypot(a[0]-m[0],a[1]-m[1])-Math.hypot(b[0]-m[0],b[1]-m[1]))].map(q=>q.map(x=>+x.toFixed(5))).filter(q=>inG(q,p.g)),d=2e-5;return R.find(q=>[[d,0],[-d,0],[0,d],[0,-d]].every(e=>inG([q[0]+e[0],q[1]+e[1]],p.g)))||R[0]};
 /* punten waarmee de ontvanger dezelfde percelen bij RVO terugvindt, of null als dat niet kan */
 const rvoP=p=>{const o=[];for(const id of p.ids||[p.id]){const q=get(id);if(!q?.src||q.deel||!q.g||rvoJ&&q.gj!==rvoJ&&q.gj!==liveJ)return null;const m=rvoM(q);if(!m)return null;o.push(m)}return o};
+const wkI=id=>[...id].reduce((n,c)=>(n*31+c.charCodeAt(0))%2**45,7)+1,V0=Date.UTC(2024,0,1)/1e3;
 function link(o){if(inCl()||!/^https?:$/.test(location.protocol)||demo)return'';const w=schrijver(),f=erfV(o),P=opP(o),nm=(k,L_)=>{const i=L_.indexOf(k);w.v(i+1);if(i<0)w.t(k)};
   w.v((o.s?1:0)|(o.n?2:0)|(f?4:0));if(o.s){nm(o.s,WK);nm(o.eh||'',EH);w.v(o.d?Math.max(0,diff(o.d,D0))+1:0);w.t(o.van||'')}if(o.n)w.t(o.n);if(f)w.p(f);w.v(P.length);
   for(const p of P){const m=/^(Land|Perceel) ([1-9]\d{0,5})$/.exec(p.t),R=p.g&&rvoP(p),eig=!!R&&Math.abs(haS((p.ids||[p.id]).map(get).map(x=>({ha:haOf(x.g)})))-p.ha)>.03;
     w.v((m?m[1]==='Land'?1:2:0)|(p.hv>0?4:0)|(p.inr?8:0)|(p.n?16:0)|(!p.g?0:R?32:64)|(eig?128:0));if(m)w.v(+m[2]);else w.t(p.t);w.v(p.ha*100);if(p.hv>0)w.v(p.hv*100);if(p.inr)w.p(p.inr);if(p.n)w.t(p.n);
     if(R){w.v(R.length);R.forEach(w.p)}else if(p.g){const G=polys(p.g);w.v(G.length);for(const q of G){w.v(q.length);for(const r of q){const c=slim(r,1.5).slice(0,-1);w.v(c.length);c.forEach(w.p)}}}}
   /* achteraan, zodat een app van voor deze versie de link gewoon opent en dit overslaat */
-  if(P.some(p=>p.gh>0)){w.v(lin()?2:1);for(const p of P)w.v((p.gh||0)*10)}
+  const gh=P.some(p=>p.gh>0);if(gh){w.v(lin()?2:1);for(const p of P)w.v((p.gh||0)*10)}
+  /* welke werkkaart dit is en van wanneer, zodat een gewijzigde bij de ontvanger de oude vervangt */
+  if(o.s&&o.id){if(!gh)w.v(0);w.v(wkI(o.id));w.v(Math.max(0,(o.u||0)/1e3-V0))}
   return location.origin+location.pathname+'#k='+w.uit()}
 const linkN=h=>{let n=0;for(const c of h)n=(n*31+c.charCodeAt(0))|0;let af=[];try{af=JSON.parse(localStorage.getItem(KEY+'o'+n))||[]}catch(e){}return{n,af}};
 /* ontvangen werkkaarten: wie een link opent houdt hem op dit toestel, ook zonder account. De link zelf is de kaart, de vinkjes staan er los naast. Dezelfde link komt er niet twee keer in, en je eigen werkkaart bekijken telt niet mee */
 const ontL=()=>{try{const l=JSON.parse(localStorage.getItem(KEY+'ontv'));return Array.isArray(l)?l.filter(x=>x&&/^[ok]=/.test(x.k)):[]}catch(e){return[]}},ontZ=l=>{try{localStorage.setItem(KEY+'ontv',JSON.stringify(l.slice(0,100)))}catch(e){}},
   ontK=x=>{const n=linkN(x.k.slice(2)).af.length;return n>=x.p?'alles klaar':n?n+' van '+x.p+' klaar':''},ontO=()=>demo?[]:ontL().map(x=>({...x,af:ontK(x)})).sort((x,y)=>(x.af==='alles klaar')-(y.af==='alles klaar')||((x.d||'9')<(y.d||'9')?-1:1)),
-  ontR=x=>`<div class="it"><button data-a="onto" data-n="${x.n}"><b>${esc(x.s)}</b>${x.van?' voor '+esc(x.van):''}<br><span class="mut">${[x.d&&rel(x.d),x.p+(x.p===1?' stuk land':' stukken land')+', '+nf(x.ha,2)+' ha',x.af].filter(Boolean).join(' · ')}</span></button><button data-a="ontx" data-n="${x.n}" aria-label="${esc(x.s)} weghalen">Weghalen</button></div>`;
-function ontvang(o){if(!o.s)return;try{if(localStorage.getItem(KEY+'eigen')===o.k||L('opdr').some(x=>link(x).endsWith('#'+o.k)))return}catch(e){}
-  const l=ontL(),oud=l.find(x=>x.k===o.k);ontZ([{b:today(),...oud,n:o.n,k:o.k,s:o.s,van:o.van,d:o.d,p:o.p.length,ha:haS(o.p)},...l.filter(x=>x!==oud)])}
+  ontR=x=>`<div class="it"><button data-a="onto" data-n="${x.n}"><b>${esc(x.s)}</b>${x.van?' voor '+esc(x.van):''}<br><span class="mut">${[x.d&&rel(x.d),x.p+(x.p===1?' stuk land':' stukken land')+', '+nf(x.ha,2)+' ha',x.vk&&'gewijzigd',x.af].filter(Boolean).join(' · ')}</span></button><button data-a="ontx" data-n="${x.n}" aria-label="${esc(x.s)} weghalen">Weghalen</button></div>`;
+const ontP=p=>p.ref?'r'+JSON.stringify(p.ref):p.g?'g'+JSON.stringify(p.g.coordinates):'t'+p.t,ontM=(a,b)=>{const m=new Map(a.p.map(p=>[ontP(p),p]));return b.p.map(p=>[p,m.get(ontP(p))])};
+/* wat er anders is dan in de vorige versie */
+function ontD(w,o){const M=ontM(w,o),heb=new Set(M.map(x=>x[1])),weg=w.p.filter(p=>!heb.has(p)),t=new Set(weg.map(p=>p.t)),nw=M.filter(x=>!x[1]).map(x=>x[0]),nt=new Set(nw.map(p=>p.t)),N=l=>l.map(p=>p.t).join(', '),and=[...nw.filter(p=>t.has(p.t)),...M.filter(([p,q])=>q&&(p.hv!==q.hv||p.n!==q.n||p.gh0!==q.gh0||p.t!==q.t||String(p.inr)!==String(q.inr))).map(x=>x[0])],bij=nw.filter(p=>!t.has(p.t)),af=weg.filter(p=>!nt.has(p.t));
+  return[w.s!==o.s&&'Het werk is nu '+o.s.toLowerCase()+' in plaats van '+w.s.toLowerCase(),w.d!==o.d&&(o.d?'De datum is nu '+fd(o.d,1):'De datum is vervallen'),bij.length&&'Erbij: '+N(bij),af.length&&'Vervallen: '+N(af),and.length&&'Aangepast: '+N(and),w.eh!==o.eh&&'De hoeveelheid is aangepast',w.opm!==o.opm&&'De opmerking is aangepast',String(w.erf)!==String(o.erf)&&'De plek van de boerderij is aangepast'].filter(Boolean)}
+const ontV=k=>k?.[0]==='k'?leesKort(k.slice(2)):null;
+/* een nieuwere versie van een kaart die hier al staat vervangt hem. Vinkjes en verbeterde grashoogtes gaan mee voor land dat hetzelfde is gebleven, zolang het om hetzelfde werk gaat */
+function ontMee(w,o){const M=w.s===o.s?ontM(w,o):[],ls=(k,v)=>{const q=KEY+k;if(v===undefined)try{return JSON.parse(localStorage.getItem(q))}catch(e){return null}localStorage.setItem(q,JSON.stringify(v))};try{
+  if(!o.af.length){const af=M.filter(x=>x[1]&&w.af.includes(x[1].id)).map(x=>x[0].id);if(af.length)ls('o'+o.n,o.af=af)}
+  const h=ls('gh'+w.n);if(h&&!ls('gh'+o.n)){const g={};for(const[p,q]of M)if(q&&h[q.id]!==undefined&&p.gh0===q.gh0)g[p.id]=h[q.id];if(Object.keys(g).length)ls('gh'+o.n,{...g,m:h.m})}
+  for(const k of['o','gh'])localStorage.removeItem(KEY+k+w.n)}catch(e){}}
+function ontvang(o){if(!o.s)return;try{const e=localStorage.getItem(KEY+'eigen');if(e===o.k||o.i&&ontV(e)?.i===o.i||L('opdr').some(x=>o.i?wkI(x.id)===o.i:link(x).endsWith('#'+o.k)))return}catch(e){}
+  const l=ontL(),oud=l.find(x=>x.k===o.k||o.i&&x.i===o.i);if(oud&&oud.k!==o.k&&oud.vs>o.vs)return;let vk=oud?.vk;
+  if(oud&&oud.k!==o.k){const w=ontV(oud.k);if(w){if(ontD(w,o).length)vk=oud.k;ontMee(w,o)}}
+  ontZ([{b:today(),n:o.n,k:o.k,i:o.i,vs:o.vs,vk,s:o.s,van:o.van,d:o.d,p:o.p.length,ha:haS(o.p)},...l.filter(x=>x!==oud)])}
+/* boven de kaart: is er een nieuwere, of wat is er gewijzigd */
+function ontB(o){const x=ontL().find(x=>x.k===o.k||o.i&&x.i===o.i);if(!x)return'';if(x.k!==o.k)return x.vs>o.vs?`<div class="empty" id="ontb"><h2>Dit is een oude versie</h2><p>Je hebt al een nieuwere versie van deze werkkaart.</p><button class="p" data-a="onto" data-n="${x.n}">Nieuwste openen</button></div>`:'';
+  const w=ontV(x.vk),d=w?ontD(w,o):[];return d.length?`<div class="empty" id="ontb"><h2>Gewijzigd</h2>${d.map(t=>`<p>${esc(t)}.</p>`).join('')}</div>`:''}
 let ontW=null;
 function leesKort(h){try{const q=lezer(h),v=q.v(),o={s:'',eh:'',d:'',van:'',opm:'',erf:null,p:[]},nm=L_=>{const i=q.v();return i?L_[i-1]||'':q.t()};if(v>7)return null;
   if(v&1){o.s=nm(WK);o.eh=nm(EH);const d=q.v();o.d=d?add(D0,d-1):'';o.van=q.t()}if(v&2)o.opm=q.t();if(v&4)o.erf=q.p();const n=Math.min(200,q.v());
   for(let i=0;i<n;i++){const f=q.v(),x={id:'o'+i,t:f&3?(f&3)===1?'Land '+q.v():'Perceel '+q.v():q.t(),ha:q.v()/100,hv:f&4?q.v()/100:0,inr:f&8?q.p():null,n:f&16?q.t():'',g:null};
     if(f&32){x.ref=Array.from({length:q.v()},q.p);x.eig=!!(f&128)}else if(f&64)x.g={type:'MultiPolygon',coordinates:Array.from({length:q.v()},()=>Array.from({length:q.v()},()=>{const c=Array.from({length:q.v()},q.p);return[...c,c[0]]}))};o.p.push(x)}
-  try{const m=q.v();if(m===1||m===2){o.gm=m===2?'l':'';const H=o.p.map(()=>q.v()/10);o.p.forEach((x,i)=>{if(H[i]>0&&H[i]<100)x.gh=x.gh0=H[i]})}}catch(e){}
+  try{const m=q.v();if(m===1||m===2){o.gm=m===2?'l':'';const H=o.p.map(()=>q.v()/10);o.p.forEach((x,i)=>{if(H[i]>0&&H[i]<100)x.gh=x.gh0=H[i]})}if(o.s&&m<3){const i=q.v();if(i){o.vs=q.v();o.i=i}}}catch(e){}
   return o.p.length?{...linkN(h),...o}:null}catch(e){return null}}
 /* de grenzen bij een korte link ophalen; daarna blijven ze op het toestel, zodat de link ook zonder internet opent */
 async function vormen(o){const T=o.p.filter(p=>p.ref&&!p.g);if(!T.length)return;o.st='laadt';const sl=new URL('deellink/'+o.n,location.href).href,klaar=()=>{if(ui.ord===o){render();if(map)view()}};
@@ -1203,7 +1221,7 @@ const deelV=o=>`<div class="mapw"><div id="slot"></div><div class="mt"><div clas
   <div class="w"><div><h1>${nf(haS(o.p),2)} ha</h1><p style="margin-top:6px">${esc(deelN(o.p))}</p>${o.opm?`<p style="margin-top:6px;white-space:pre-line">${esc(o.opm)}</p>`:''}</div>${vormT(o)}
   ${o.af.length?`<p role="status"><b>${afS(o)[0].toUpperCase()+afS(o).slice(1)}</b></p>`:''}<section>${o.p.map(p=>`<div class="it"><button data-a="osel" data-id="${p.id}"><b>${esc(p.t)}</b><br><span class="mut">${nf(p.ha,2)} ha</span>${p.n?`<br>${esc(p.n)}`:''}</button><div class="row" style="flex-wrap:nowrap">${p.g||p.ref?`<a class="kn" target="_blank" rel="noopener" href="${route(p)}">Route</a>`:''}${afK(o,p)}</div></div>`).join('')}</section>${afW(o)}${wtV(o)}<div class="row"><button data-a="naark">Zelf meten op de landkaart</button></div></div>`;
 V.opdracht=()=>{const o=kbH(ui.ord);if(!o.s)return deelV(o);return`<div class="mapw"><div id="slot"></div><div class="mt"><div class="chips"><button data-a="foto" aria-pressed="${!!ui.foto}">Luchtfoto</button></div><p class="res" id="ms" role="status" style="padding:7px 11px" ${mapT?'':'hidden'}>${esc(mapT)}</p></div><div class="pn" id="pn" hidden></div></div>
-  <div class="w"><div><h1>${esc(o.s)}</h1><p style="margin-top:6px">${o.van?'Voor '+esc(o.van)+'. ':''}${o.d?'Graag '+fd(o.d,1)+'. ':''}<span id="o-tt">${totaal(o.p,o)}</span>.</p>${o.opm?`<p style="margin-top:6px;white-space:pre-line">${esc(o.opm)}</p>`:''}</div>${vormT(o)}
+  <div class="w"><div><h1>${esc(o.s)}</h1><p style="margin-top:6px">${o.van?'Voor '+esc(o.van)+'. ':''}${o.d?'Graag '+fd(o.d,1)+'. ':''}<span id="o-tt">${totaal(o.p,o)}</span>.</p>${o.opm?`<p style="margin-top:6px;white-space:pre-line">${esc(o.opm)}</p>`:''}</div>${ontB(o)}${vormT(o)}
   ${o.af.length?`<p role="status"><b>${afS(o)[0].toUpperCase()+afS(o).slice(1)}</b></p>`:''}<section>${o.p.map(p=>`<div class="it"><button data-a="osel" data-id="${p.id}"><b>${esc(p.t)}</b><br><span class="mut">${regel(p,o)}${p.inr?', inrit staat op de kaart':''}</span>${p.n?`<br>${esc(p.n)}`:''}</button><div class="row" style="flex-wrap:nowrap">${p.g||p.ref?`<a class="kn" target="_blank" rel="noopener" href="${route(p)}">Route</a>`:''}${afK(o,p)}</div></div>`).join('')}</section>${afW(o)}${kbV(o)}${wtV(o)}<div class="row"><button data-a="naark">Zelf meten op de landkaart</button></div>${ontL().some(x=>x.k===o.k)?'<div class="row sb"><p class="mut">Deze werkkaart is bewaard op dit toestel. Je vindt hem terug bij Werkkaarten.</p><button data-a="loon">Werkkaarten</button></div>':''}</div>`};
 /* teelt: bouwplan per jaar, met de gewassen van eerdere jaren */
 var GJ=2026; // jaar van de gewassen op de kaart als RVO het niet meestuurt
