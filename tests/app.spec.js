@@ -15,11 +15,11 @@ const inst=p=>p.locator('#n [data-t="vandaag"]').click().then(()=>p.locator('[da
 
 test('zonder account: voorbeeld en alle tabs werken',async({browser})=>{
   const p=await nieuw(browser);await expect(p.locator('h1')).toHaveText('Boerderijapp');await expect(p.getByText('Inloggen met Google')).toHaveCount(1);
-  await expect(p.locator('#n button')).toHaveText(['Begin','Kaart']);for(const t of['vee','voer','werk','teelt','rekenen']){await p.evaluate(t=>{location.hash=t},t);await expect(p.locator('h1')).toHaveText('Boerderijapp')}await p.locator('[data-a="demo1"]').click();
+  await expect(p.locator('#n button')).toHaveText(['Begin','Kaart','Werkkaarten','Rekenen']);for(const t of['vee','voer','werk','teelt']){await p.evaluate(t=>{location.hash=t},t);await expect(p.locator('h1')).toHaveText('Boerderijapp')}await p.locator('[data-a="demo1"]').click();
   for(const[t,h]of[['vandaag',null],['vee','Vee'],['voer','Voer'],['teelt','Teelt'],['rekenen','Rekenen']]){await p.evaluate(t=>{location.hash=t},t);if(h)await expect(p.locator('main h1').first()).toHaveText(h);await expect(p.locator('#n [data-t="werk"]')).toHaveCount(0);expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)}
   await p.locator('#n [data-t="vee"]').click();await expect(p.locator('#vb')).toContainText('niets wordt bewaard');await expect(p.locator('#vb [data-a="login"]')).toBeVisible();await expect(p.locator('main')).toContainText('Lange stuk');await p.locator('[data-a="vv"][data-v="d"]').click();await zetKoe(p,777);expect(await p.evaluate(k=>[localStorage.getItem(k),localStorage.getItem(k+'c')],KEY)).toEqual([null,null]);
   await p.locator('#n [data-t="land"]').click();await expect(p.locator('.leaflet-container')).toBeVisible();await foto(p,'v1');
-  await p.locator('#vb [data-a="demo0"]').click();await expect(p.locator('#n button')).toHaveText(['Begin','Kaart']);await expect(p.locator('#vb')).toBeHidden();await p.locator('#n [data-t="vandaag"]').click();await foto(p,'v2');expect(p.fout).toEqual([])});
+  await p.locator('#vb [data-a="demo0"]').click();await expect(p.locator('#n button')).toHaveText(['Begin','Kaart','Werkkaarten','Rekenen']);await expect(p.locator('#vb')).toBeHidden();await p.locator('#n [data-t="vandaag"]').click();await foto(p,'v2');expect(p.fout).toEqual([])});
 
 test('installeren en zonder internet openen',async({browser})=>{
   const c=await browser.newContext(),p=await c.newPage(),f=fouten(p);await p.goto('/');await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(()=>navigator.serviceWorker.controller);
@@ -72,7 +72,7 @@ test('uitgelogd door Google: gegevens blijven, en uitloggen wist het toestel',as
   await a.getByRole('button',{name:'Inloggen met Google'}).click();await a.fill('#on-n','Hoeve');await a.locator('#onf button.p').click();await expect(a.locator('#dlg')).toBeHidden();
   G.uit=true;await a.evaluate(k=>localStorage.removeItem(k+'tok'),KEY);await a.reload();await expect(a.getByText('Je bent uitgelogd')).toBeVisible();expect((await lokaal(a)).length).toBe(2);
   G.uit=false;await a.getByRole('button',{name:'Inloggen met Google'}).click();await expect(a.getByText('Je bent uitgelogd')).toHaveCount(0);
-  await inst(a);await a.locator('[data-a="uitlog"]').click();await expect(a.getByText('Je eigen account')).toBeVisible();expect(await a.evaluate(()=>localStorage.length)).toBe(0);expect(Object.keys(online(Object.values(G.F)[0])).length).toBe(2)});
+  await inst(a);await a.locator('[data-a="uitlog"]').click();await expect(a.getByText('Je eigen bedrijf bewaren')).toBeVisible();expect(await a.evaluate(()=>localStorage.length)).toBe(0);expect(Object.keys(online(Object.values(G.F)[0])).length).toBe(2)});
 
 test('vreemde inlogterugkeer wordt geweigerd',async({browser})=>{
   const p=await nieuw(browser,maak(),'x');await p.goto('/?login=ok#k=vals&s=gestolen');await expect(p.locator('#toast')).toContainText('niet gelukt');expect(await p.evaluate(k=>localStorage.getItem(k+'ses'),KEY)).toBeNull()});
@@ -136,7 +136,7 @@ const bezoek=async(b,f,G)=>{const c=await b.newContext({serviceWorkers:'block'})
 /* tik op een plek in meters vanaf de hoek van vlak(0,0) */
 const tikM=async(p,x,y)=>{await p.waitForTimeout(350);const[la,lo,z]=await p.evaluate(k=>JSON.parse(localStorage.getItem(k+'k')),KEY),b=await p.locator('#map').boundingBox(),W=(o,a)=>[(o+180)/360*256*2**z,(1-Math.asinh(Math.tan(a*Math.PI/180))/Math.PI)/2*256*2**z],m=W(lo,la),q=W(5.5+x/68500,52.1+y/111250);await p.mouse.click(b.x+b.width/2+q[0]-m[0],b.y+b.height/2+q[1]-m[1])};
 /* de werkkaart aan- of uitzetten, en samenvoegen of splitsen bij Meer info */
-const wkk=async p=>{const b=p.locator('#pn [data-a="kies"]');if(!await b.count())await p.locator('.mt [data-a="menu"][data-m="m"]').click();await p.locator('#pn [data-a="kies"],.mn [data-a="kies"]').click()},viaMeer=async(p,a)=>{await p.locator('#pn [data-a="pmeer"]').click();await p.locator(`#dlg [data-a="${a}"]`).click()};
+const wkk=async p=>{/* in de stand werkkaart is het de stopknop; anders via het overzicht in het menu */const b=p.locator('#pn [data-a="kies"]');if(await b.count())return b.click();await p.locator('.mt [data-a="menu"][data-m="m"]').click();await p.locator('.mn [data-a="loon"]').click();await p.locator('main [data-a="kies"]').click()},viaMeer=async(p,a)=>{await p.locator('#pn [data-a="pmeer"]').click();await p.locator(`#dlg [data-a="${a}"]`).click()};
 const foto=(p,n)=>process.env.PLAAT?p.screenshot({path:process.env.PLAAT+'/'+n+'.png'}):null;
 const buren=[vlak('a',0,0,200,200),vlak('b',0,208,200,200)];
 
@@ -166,13 +166,13 @@ test('bezoeker: opdracht delen, en de loonwerker ziet hem zonder account',async(
   const u=await p.locator('#dlg a',{hasText:'Bekijk als loonwerker'}).getAttribute('href');expect(new URL(await p.locator('#dl-w').getAttribute('href')).searchParams.get('text')).toBe(u);expect(await lokaal(p)).toEqual([]);
   const G=maak(),c=await browser.newContext({serviceWorkers:'block'});await G.zet(c,'piet@test.nl');await rvo(c,buren);const q=await c.newPage();q.fout=fouten(q);await q.goto(u);await expect(q.locator('.leaflet-tooltip')).toHaveCount(1);
   await expect(q.locator('main h1')).toHaveText('Maaien');await expect(q.locator('main')).toContainText('Let op de sloot');await expect(q.locator('main section')).toContainText('8 ha');await expect(q.locator('#wt-u')).toBeHidden();await q.locator('#wt summary').click();await q.fill('#wt-u','4');await expect(q.locator('#wts')).toHaveText('± 2 uur');await foto(q,'g6');
-  await expect(q.locator('[data-a="obew"]')).toHaveCount(0);await q.locator('[data-a="naark"]').click();await expect(q.locator('#n button')).toHaveText(['Begin','Kaart']);expect([...p.fout,...q.fout]).toEqual([])});
+  await expect(q.locator('[data-a="obew"]')).toHaveCount(0);await q.locator('[data-a="naark"]').click();await expect(q.locator('#n button')).toHaveText(['Begin','Kaart','Werkkaarten','Rekenen']);expect([...p.fout,...q.fout]).toEqual([])});
 
 test('aangetikte percelen gaan na het inloggen mee, zonder dubbele',async({browser})=>{
   const G=maak(),p=await bezoek(browser,buren,G);const kies=async()=>{await wkk(p);await tikM(p,100,100);await tikM(p,100,300);await p.locator('[data-a="gsam"]').click();await p.locator('.mt [data-a="menu"]').click();await p.locator('.mn [data-a="login"]').click()};
-  await kies();await p.fill('#on-n','Hoeve');await p.locator('#onf button.p').click();await expect(p.locator('#dlg h2')).toHaveText('Je percelen bewaren?');await p.locator('[data-a="gbew"]').click();
+  await kies();await p.fill('#on-n','Hoeve');await p.locator('#onf button.p').click();await expect(p.locator('#dlg h2')).toHaveText('Bewaren wat je al had?');await p.locator('[data-a="gbew"]').click();
   const l=()=>Object.values(online(Object.values(G.F)[0]));await expect.poll(()=>l().filter(x=>x.k==='perc').length).toBe(2);expect(l().filter(x=>x.k==='land').length).toBe(1);
-  await p.locator('[data-a="inst"]').click();await p.locator('[data-a="uitlog"]').click();await expect(p.getByText('Je eigen account')).toBeVisible();
+  await p.locator('[data-a="inst"]').click();await p.locator('[data-a="uitlog"]').click();await expect(p.getByText('Je eigen bedrijf bewaren')).toBeVisible();
   await p.evaluate(k=>localStorage.setItem(k+'k','[52.1018,5.5015,16]'),KEY);const klaar=p.waitForResponse(/gewaspercelen/);await p.goto('/?x#land');await klaar;await p.waitForTimeout(500);
   await kies();await p.locator('[data-a="gbew"]').click();await expect(p.locator('#toast')).toContainText('had je al');expect((await lokaal(p)).filter(x=>x.k==='perc'&&!x.del).length).toBe(2);expect(p.fout).toEqual([])});
 
@@ -672,7 +672,7 @@ test('vee: beheer laat alle groepen zien, en na verwijderen blijven de dieren st
 const pc=async(b,l)=>{const c=await b.newContext({viewport:{width:1440,height:860},isMobile:false,hasTouch:false,serviceWorkers:'block'});await c.route('**/percelen/index.json',r=>r.fulfill({status:404}));await rvo(c);if(l)await binnen(c,l);const p=await c.newPage();p.fout=fouten(p);await p.goto('/');return p};
 const laatVallen=(p,naam,tekst)=>p.evaluate(([n,t])=>{const d=new DataTransfer;d.items.add(new File([t],n,{type:'text/csv'}));for(const s of['dragover','drop'])document.body.dispatchEvent(new DragEvent(s,{dataTransfer:d,bubbles:true,cancelable:true}))},[naam,tekst]);
 test('pc: dier naast de lijst, pijltjes, Esc, en na wijzigen staat het er weer',async({browser})=>{
-  const p=await pc(browser,[{id:'inst',k:'inst',mod:{vee:1,akker:1},u:1},koe(12),koe(48)]),d=p.locator('#dlg');await expect(p.locator('#n button')).toHaveText(['Vandaag','Vee','Land','Voer','Teelt','Rekenen','Instellingen']);
+  const p=await pc(browser,[{id:'inst',k:'inst',mod:{vee:1,akker:1},u:1},koe(12),koe(48)]),d=p.locator('#dlg');await expect(p.locator('#n button')).toHaveText(['Vandaag','Vee','Land','Voer','Teelt','Werkkaarten','Rekenen','Instellingen']);
   await p.locator('#n [data-t="vee"]').click();await p.locator('[data-a="vv"][data-v="d"]').click();await p.locator('#kl button').first().click();await expect(d).toHaveClass('zij');await expect(d.locator('h2')).toContainText('12');
   /* de lijst blijft bruikbaar en valt er niet onder */
   const m=await p.locator('main').boundingBox(),z=await d.boundingBox();expect(m.x+m.width).toBeLessThanOrEqual(z.x+1);await p.keyboard.press('ArrowDown');await expect(d.locator('h2')).toContainText('48');await p.locator('#kl button').first().click();await expect(d.locator('h2')).toContainText('12');
@@ -701,6 +701,38 @@ test('voorbeeld: veel dieren in groepen op verschillende locaties, met een gevul
   await p.locator('#n [data-t="voer"]').click();await p.locator('[data-a="vsel"][data-v="curve"]').click();await foto(p,'vb-brok');
   expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(p.fout).toEqual([])});
 
+/* een grijs plaatje zoals Planetary Computer het geeft; f(x van 0 tot 1) is de waarde van -0,2 tot 1 */
+const grijs=(w,h,f)=>{const z=require('zlib'),T=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^n>>>1:n>>>1;return n>>>0}),crc=b=>{let c=~0>>>0;for(const x of b)c=(T[(c^x)&255]^c>>>8)>>>0;return~c>>>0},st=(t,d)=>{const b=Buffer.concat([Buffer.from(t),d]),l=Buffer.alloc(4),e=Buffer.alloc(4);l.writeUInt32BE(d.length);e.writeUInt32BE(crc(b));return Buffer.concat([l,b,e])},k=Buffer.alloc(13);k.writeUInt32BE(w);k.writeUInt32BE(h,4);k[8]=8;
+  const r=Buffer.alloc((w+1)*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)r[y*(w+1)+1+x]=Math.round((f(x/w)+.2)/1.2*255);return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),st('IHDR',k),st('IDAT',z.deflateSync(r)),st('IEND',Buffer.alloc(0))])};
+test('gras vergelijken: percelen op volgorde uit het satellietbeeld, zonder kilo\'s',async({browser})=>{
+  const dag=n=>new Date(Date.now()-n*864e5).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'}),id=n=>'S2A_MSIL2A_'+dag(n).replace(/-/g,'')+'T105051_R051_T31UGT_x',vraag=[];
+  const l=[vlak('Links',0,0,300,300,{gew:'Grasland, blijvend'}),vlak('Rechts',700,0,300,300,{gew:'Grasland, blijvend',gh:12,ghd:dag(2)}),vlak('Mais',400,0,200,200,{gew:'Maïs, snij-'})],p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},u:1},...l]);await rvo(p.context());
+  let stuk=true,ls=false,landsat=0;await p.context().route('https://planetarycomputer.microsoft.com/**',r=>{const u=new URL(r.request().url()),h={'access-control-allow-origin':'*'};if(stuk)return r.fulfill({status:500,headers:h});
+    if(u.pathname.includes('/search'))return r.fulfill({headers:h,json:{features:[2,4,12].map(n=>({id:id(n),properties:{'eo:cloud_cover':5}})).concat(ls?[{id:'HLS.L30.T31UGT.x.v2.0',properties:{datetime:dag(1)+'T10:30:00Z','eo:cloud_cover':5}}]:[])}});
+    if(u.searchParams.get('collection')==='hls2-l30'){landsat++;const[w,h2]=/(\d+)x(\d+)\.png/.exec(u.pathname).slice(1).map(Number);return r.fulfill({headers:h,contentType:'image/png',body:grijs(w,h2,x=>x<.5?.31:.5)})}
+    vraag.push(u.searchParams.get('expression'));const it=u.searchParams.get('item'),[w,hh]=/(\d+)x(\d+)\.png/.exec(u.pathname).slice(1).map(Number);
+    /* nieuwste beeld is bewolkt; daarna staat er rechts meer dan links, en rechts is gegroeid */
+    r.fulfill({headers:h,contentType:'image/png',body:grijs(w,hh,x=>it===id(2)?-.2:it===id(4)?(x<.5?.3:.5):(x<.5?.4:.35))})});
+  await p.locator('#n [data-t="land"]').click();const open=async()=>{await p.locator('.mt [data-a="menu"]').click();await p.locator('.mn').getByText('Gras vergelijken').click()};
+  await open();await expect(p.locator('#gv')).toContainText('lukt nu niet');stuk=false;await p.locator('#gv [data-a="gras"]').click();
+  const r=p.locator('#gv .it');await expect(r.locator('b')).toHaveText(['Rechts','Links']);await expect(p.locator('#gv')).toContainText('4 dagen geleden');
+  await expect(r.nth(0)).toContainText('veel gras');await expect(r.nth(0)).toContainText('groeit het hardst, meer dan op');await expect(r.nth(0)).toContainText('gemeten 12 cm');await expect(r.nth(1)).toContainText('weinig gras');await expect(r.nth(1)).toContainText('minder dan op');await expect(p.locator('#gv')).not.toContainText('kg');
+  expect(vraag.every(x=>x.includes('1.5*(B04-1000)'))).toBe(true);await foto(p,'gras-vergelijken');
+  /* een nieuwer beeld van Landsat gaat voor */
+  expect(landsat).toBe(0);ls=true;await p.locator('dialog [data-a="dicht"]').first().click();await open();await expect(p.locator('#gv')).toContainText('1 dag geleden');await expect(r.locator('b')).toHaveText(['Rechts','Links']);expect(landsat).toBe(1);
+  await r.nth(0).locator('button').click();await expect(p.locator('dialog h2, #zij h2').filter({hasText:'Rechts'}).first()).toBeVisible();expect(p.fout).toEqual([])});
+test('gras vergelijken werkt in het voorbeeld',async({browser})=>{
+  const p=await nieuw(browser);await p.locator('[data-a="demo1"]').click();await p.locator('#n [data-t="land"]').click();await p.locator('.mt [data-a="menu"]').click();await p.locator('.mn').getByText('Gras vergelijken').click();
+  await expect(p.locator('#gv .it')).toHaveCount(2);await expect(p.getByText('verzonnen metingen')).toBeVisible();await foto(p,'gras-voorbeeld');expect(p.fout).toEqual([])});
+test('weiden: gras vergelijken zegt op welk weideperceel het meeste gras staat',async({browser})=>{
+  const dag=n=>new Date(Date.now()-n*864e5).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'}),l=['Een','Twee','Drie','Vier'].map((n,i)=>vlak(n,i*400,0,300,300,{gew:'Grasland, blijvend'}));
+  /* ze lopen sinds 2 dagen op Twee, met 3 dagen per perceel: Een is na het beeld nog beweid, Drie is de volgende en op Vier staat meer */
+  const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},u:1},...l,{id:'g',k:'groep',t:'Koeien',n:60,w:'Een',d:dag(5),wm:{t:'om',w:['Een','Twee','Drie','Vier'],m:[],n:3,s:dag(5),l:''},u:5}]);
+  await p.context().route('https://planetarycomputer.microsoft.com/**',r=>{const u=new URL(r.request().url()),h={'access-control-allow-origin':'*'};if(u.pathname.includes('/search'))return r.fulfill({headers:h,json:{features:[4,12].map(n=>({id:'S2A_MSIL2A_'+dag(n).replace(/-/g,'')+'T105051_R051_T31UGT_x',properties:{'eo:cloud_cover':5}}))}});
+    const[w,hh]=/(\d+)x(\d+)\.png/.exec(u.pathname).slice(1).map(Number);r.fulfill({headers:h,contentType:'image/png',body:grijs(w,hh,x=>[.55,.3,.35,.48][Math.min(3,Math.floor((x*(w+0)-16)/((w-32)/3.75)))]??.3)})});
+  await p.evaluate(()=>{location.hash='vee'});await p.locator('[data-a="we"][data-id="g"]').first().click();await p.locator('[data-a="gras"]').click();
+  const r=p.locator('#gv .it');await expect(r.locator('b')).toHaveText(['Een','Vier','Drie','Twee']);await expect(r.nth(0)).toContainText('na dit beeld nog beweid');await expect(r.nth(3)).toContainText('hier lopen ze nu');
+  await expect(p.locator('#gv')).toContainText('hierna naar Drie, maar op Vier staat meer gras');await foto(p,'gras-weiden');await p.getByText('Terug naar weiden').click();await expect(p.locator('dialog h2, #zij h2').first()).toContainText('Koeien');expect(p.fout).toEqual([])});
 /* kuilbult: 6 meter breed en gemiddeld 1 meter hoog met gronddek is 5,0 m³ per meter in tabel 5.6 van het Handboek Melkveehouderij, met folie van 8 meter */
 test('kuilbult: maten volgens het handboek, hectares en grashoogte van je land, en daarna in een vaste silo',async({browser})=>{
   const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},u:1},vlak('Noord',0,0,200,200,{gew:'Grasland, blijvend',gh:22,ghd:dagen(0)}),vlak('Zuid',0,300,200,200,{gew:'Grasland, blijvend'}),vlak('Mais',0,600,200,200,{gew:'Mais, snij-'}),rant]);
@@ -783,6 +815,47 @@ test('mijn boerderij: vanuit Instellingen, met locaties en de plek op de kaart, 
   const a=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{akker:1},u:1}]);await boer(a);await expect(a.locator('main h2')).toHaveText(['Plek op de kaart']);
   const g=await nieuw(browser);await g.evaluate(()=>{location.hash='boerderij'});await expect(g.locator('h1')).toHaveText('Boerderijapp')});
 
+/* wat rekent of iets laat zien werkt zonder inloggen */
+test('bezoeker: alle rekenhulpen werken zonder inloggen en houden hun invoer, ook na het inloggen',async({browser})=>{
+  const G=maak(),p=await nieuw(browser,G,'jan@test.nl');await foto(p,'z1');await p.locator('main [data-t="rekenen"]').click();await expect(p.locator('main h1')).toHaveText('Rekenen');await foto(p,'z2');
+  const ids=await p.locator('#cl [data-c]').evaluateAll(l=>l.map(x=>x.dataset.c));expect(ids.length).toBeGreaterThan(18);expect(ids).toContain('pot');
+  for(const i of ids){await p.evaluate(i=>{location.hash='reken-'+i},i);await expect(p.locator('#out b').first()).toBeVisible();await expect(p.locator('main [data-a="login"]')).toHaveCount(0)}
+  await p.evaluate(()=>{location.hash='reken-mest'});await p.fill('#c-mest-ha','11');await expect(p.locator('#out')).toContainText('275 m³');await p.reload();await expect(p.locator('#c-mest-ha')).toHaveValue('11');
+  await p.evaluate(()=>{location.hash='reken-bult'});await p.fill('#b-ha','9');await p.selectOption('#b-si','+');await p.fill('#f-t','Plaat 1');for(const[k,v]of[['l','30'],['b','8']])await p.fill('#f-'+k,v);await p.locator('#ff button.p').click();await expect(p.locator('#toast')).toContainText('log in om hem te bewaren');await expect(p.locator('#b-si')).toContainText('Plaat 1');await foto(p,'z3');
+  expect(await lokaal(p)).toEqual([]);expect(await p.evaluate(k=>localStorage.getItem(k+'c'),KEY)).toBeNull();
+  await p.locator('#n [data-t="vandaag"]').click();await p.locator('main [data-a="login"]').click();await p.fill('#on-n','Hoeve');await p.locator('#onf button.p').click();await expect(p.locator('#dlg')).toContainText('zonder account 1 silo gemaakt');await p.locator('[data-a="gbew"]').click();
+  await expect.poll(()=>Object.values(online(Object.values(G.F)[0])).some(x=>x.k==='silo'&&x.t==='Plaat 1')).toBe(true);await p.evaluate(()=>{location.hash='reken-bult'});await expect(p.locator('#b-ha')).toHaveValue('9');await expect(p.locator('#b-si')).toContainText('Plaat 1');expect(p.fout).toEqual([])});
+
+test('bezoeker: vanuit een aangetikt perceel rekenen, en pas bij bewaren inloggen',async({browser})=>{
+  const G=maak(),p=await bezoek(browser,buren,G);await tikM(p,100,100);await p.locator('#pn [data-a="pmeer"]').click();await foto(p,'z4');await p.locator('#dlg [data-c="mest"]').click();await expect(p.locator('#c-mest-ha')).toHaveValue('4');
+  await p.evaluate(()=>{location.hash='land'});await p.waitForTimeout(600);if(!await p.locator('#pn [data-a="pmeer"]').count())await tikM(p,100,100);await p.locator('#pn [data-a="pmeer"]').click();await p.locator('#dlg [data-c="bult"]').click();await expect(p.locator('#b-ha')).toHaveValue('4');
+  await p.evaluate(()=>{location.hash='land'});await p.waitForTimeout(600);if(!await p.locator('#pn [data-a="pmeer"]').count())await tikM(p,100,100);await p.locator('#pn [data-a="pmeer"]').click();await p.locator('#dlg [data-a="gmijn"]').click();await p.fill('#on-n','Hoeve');await p.locator('#onf button.p').click();
+  await expect(p.locator('#dlg')).toContainText('zonder account 1 perceel gemaakt');await p.locator('[data-a="gbew"]').click();await expect.poll(()=>Object.values(online(Object.values(G.F)[0])).filter(x=>x.k==='perc').length).toBe(1);expect(p.fout).toEqual([])});
+
+test('bezoeker: een tweede werkkaart laat de eerste heel, en beide gaan mee na het inloggen',async({browser})=>{
+  const G=maak(),p=await bezoek(browser,buren,G),maakK=async(y,s)=>{await wkk(p);await tikM(p,100,y);await expect(p.locator('#pn h2')).toHaveText('4 ha');await p.locator('[data-a="kverder"]').click();await p.selectOption('#o-s',s);await p.locator('#of button.p').click();await expect(p.locator('#dlg')).toContainText('zolang dit tabblad open is');await p.locator('#dlg [data-a="dicht"]').first().click()};
+  await maakK(100,'Maaien');await maakK(300,'Inkuilen');await wkk(p);await expect(p.locator('#pn h2')).toHaveText('Werkkaart maken');await wkk(p);
+  expect(await p.evaluate(k=>JSON.parse(sessionStorage.getItem(k+'gast')).filter(x=>x.k==='perc'&&!x.del).length,KEY)).toBe(2);
+  await p.locator('.mt [data-a="menu"]').click();await p.locator('.mn [data-a="login"]').click();await p.fill('#on-n','Hoeve');await p.locator('#onf button.p').click();await expect(p.locator('#dlg')).toContainText('2 percelen en 2 werkkaarten');await p.locator('[data-a="gbew"]').click();
+  await expect.poll(()=>Object.values(online(Object.values(G.F)[0])).filter(x=>x.k==='opdr').length).toBe(2);expect(p.fout).toEqual([])});
+
+test('werkkaarten: overzicht met open en klaar, vanaf de kaart en vanaf Vandaag',async({browser})=>{
+  const d=n=>{const x=new Date();x.setDate(x.getDate()+n);return x.toLocaleDateString('sv')},o=(id,s,x)=>({id,k:'opdr',s,eh:'',pp:[['Noord',null]],...x}),n=p=>p.locator('#n button'),it=p=>p.locator('main .it');
+  /* leeg, met vee en akkerbouw: niet in de balk, wel op Vandaag en in het menu */
+  let p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1,akker:1},u:1},vlak('Noord',0,0,200,200)]);await expect(n(p)).toHaveCount(5);const vd=p.locator('main section',{hasText:'Werkkaarten'});await expect(vd).toContainText('Niets open');await foto(p,'wo-vandaag');
+  await vd.locator('button').first().click();await expect(p.locator('h1')).toHaveText('Werkkaarten');await expect(p.locator('.empty')).toContainText('Nog geen werkkaarten');await foto(p,'wo-leeg');
+  await p.locator('[data-a="boert"]').click();await expect(n(p).first()).toHaveAttribute('aria-current','page');expect(p.fout).toEqual([]);
+  /* alleen akkerbouw: gewoon in de balk */
+  const ok=[-3,-10,-20,-30,-40,-50].map((x,i)=>o('g'+i,'Spuiten '+i,{d:d(x),ok:d(x)}));
+  p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{akker:1},u:1},vlak('Noord',0,0,200,200),o('a','Ploegen',{d:''}),o('b','Maaien',{d:d(4)}),o('c','Mest uitrijden',{d:d(-1)}),...ok]);
+  await expect(n(p)).toHaveText(['Vandaag','Land','Teelt','Werkkaarten','Rekenen']);await p.locator('#n [data-t="werkkaarten"]').click();await expect(p.locator('#n [aria-current]')).toHaveText('Werkkaarten');
+  await expect(it(p).locator('b')).toHaveText(['Mest uitrijden','Maaien','Ploegen','Spuiten 0','Spuiten 1','Spuiten 2','Spuiten 3','Spuiten 4','Spuiten 5']);await expect(p.locator('details.d1 summary')).toHaveText('Eerder: 1');await expect(it(p).nth(0).locator('.late')).toBeVisible();await foto(p,'wo-vol');
+  for(const w of[320,390]){await p.setViewportSize({width:w,height:700});expect(await p.evaluate(()=>[document.documentElement,document.querySelector('#m'),document.querySelector('#n'),...document.querySelectorAll('#n button')].every(e=>e.scrollWidth<=e.clientWidth))).toBe(true);await foto(p,'wo-'+w)}
+  await it(p).nth(1).locator('button').click();await expect(p.locator('#dlg h2')).toHaveText('Maaien');await p.locator('#dlg [data-a="ook"]').click();await p.locator('#dlg').evaluate(e=>e.open&&e.close());await expect(p.locator('main section').nth(0).locator('.it')).toHaveCount(2);await expect(p.locator('main section').nth(1)).toContainText('Maaien');
+  /* van hieruit een nieuwe maken komt op de kaart uit, zonder land dat nog was aangetikt */
+  await p.locator('main [data-a="kies"]').click();await expect(p.locator('#n [aria-current]')).toHaveText('Land');await expect(p.locator('#pn [data-a="kies"]')).toBeVisible();await p.locator('#pn [data-a="kies"]').click();
+  await p.locator('.mt [data-a="menu"][data-m="m"]').click();await expect(p.locator('.mn button',{hasText:'erkkaart'})).toHaveText(['Werkkaarten']);await foto(p,'wo-menu');await p.locator('.mn [data-a="loon"]').click();await expect(p.locator('h1')).toHaveText('Werkkaarten');expect(p.fout).toEqual([])});
+
 test('grashoogte met een liniaal: wisselen rekent de bewaarde maat om, en de link zegt waarmee gemeten is',async({browser})=>{
   const p=await kaart(browser,[vlak('Noord',0,0,200,200,{gew:'Grasland, blijvend',gh:24,ghd:dagen(0)})]);await knop(p,'onew');await p.locator('[data-kp="Noord"]').check();await p.selectOption('#o-s','Maaien');await expect(p.locator('[data-kg="Noord"]')).toHaveValue('24');
   await p.locator('#of [data-a="gm"][data-v="l"]').click();await expect(p.locator('[data-kg="Noord"]')).toHaveValue('40');await expect(p.locator('#o-t')).toContainText('± 12 ton ds');await p.fill('[data-kg="Noord"]','35');await expect(p.locator('#o-t')).toContainText('± 9,8 ton ds');await p.locator('#of button.p').click();await expect(p.locator('#dl-w')).toBeVisible({timeout:20000});await foto(p,'gl1');
@@ -799,3 +872,22 @@ test('torensilo voor brok: telt vanzelf af met de brok van de koeien, meldt op t
   await p.evaluate(()=>{location.hash='voer'});await p.locator('[data-a="vsel"][data-v="curve"]').click();await expect(p.locator('main')).toContainText('20 kg per dag');await foto(p,'to3');
   /* een torensilo is geen plek voor een kuil */
   await p.evaluate(()=>{location.hash='reken-bult'});await expect(p.locator('#b-si option')).toHaveText(['Andere plek','Silo toevoegen']);await p.setViewportSize({width:320,height:568});await boer(p);expect(await past(p)).toBe(true);expect(p.fout).toEqual([])});
+
+test('werkkaarten zonder account: er kunnen er meer staan, en stoppen laat land van een andere kaart staan',async({browser})=>{
+  const p=await bezoek(browser,buren),b=p.locator('main .it b'),maakt=async w=>{await p.locator('[data-a="kverder"]').click();await p.selectOption('#o-s',w);await p.locator('#of button.p').click();await expect(p.locator('#dlg h2')).toHaveText(w);await p.locator('#dlg [data-a="dicht"]').click()},open=async()=>{await p.locator('.mt [data-a="menu"][data-m="m"]').click();await p.locator('.mn [data-a="loon"]').click()};
+  await wkk(p);await tikM(p,100,100);await maakt('Maaien');await wkk(p);await expect(p.locator('#pn h2')).toHaveText('Werkkaart maken');await tikM(p,100,300);await expect(p.locator('#pn h2')).toHaveText('4 ha');await maakt('Ploegen');
+  await open();await expect(b).toHaveCount(2);await expect(p.locator('main')).toContainText('Bewaren kan na inloggen');await foto(p,'wo-gast');
+  /* een derde beginnen, land van de eerste erbij en weer stoppen */
+  await p.locator('main [data-a="kies"]').click();await p.waitForTimeout(400);await tikM(p,100,100);await expect(p.locator('#pn h2')).toHaveText('4 ha');await p.locator('#pn [data-a="kies"]').click();await expect(p.locator('.leaflet-tooltip')).toHaveCount(2);
+  await p.reload();await open();await expect(b).toHaveCount(2);await expect(p.locator('main .it').first()).toContainText('1 stuk land, 4 ha');
+  await p.locator('main .it button').first().click();await p.locator('#dlg [data-a="oed"]').click();await p.selectOption('#o-s','Zaaien');await p.locator('#of button.p').click();await expect(p.locator('#dlg h2')).toHaveText('Zaaien');await p.locator('#dlg [data-a="dicht"]').click();await expect(b).toHaveCount(2);await expect(b.filter({hasText:'Zaaien'})).toHaveCount(1);
+  expect(await lokaal(p)).toEqual([]);expect(p.fout).toEqual([])});
+
+test('bezoeker: gras vergelijken zonder inloggen, door grasland aan te tikken',async({browser})=>{
+  const p=await bezoek(browser,buren);await p.context().route('https://planetarycomputer.microsoft.com/**',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{features:[],links:[]}}));await p.locator('#n [data-t="vandaag"]').click();await p.locator('main [data-a="bgr"]').click();await expect(p.locator('#pn h2')).toHaveText('Gras vergelijken');
+  await tikM(p,100,100);await expect(p.locator('#pn')).toContainText('1 stuk grasland');await tikM(p,100,300);await expect(p.locator('#pn')).toContainText('2 stukken grasland');await foto(p,'z5');await p.locator('#pn [data-a="gras"]').click();await expect(p.locator('#dlg h2').first()).toHaveText('Gras vergelijken');await expect(p.locator('#dlg [data-a="login"]')).toHaveCount(0);await p.locator('#dlg [data-a="dicht"]').first().click();
+  await p.locator('#pn [data-a="kies"]').click();await expect(p.locator('.leaflet-tooltip')).toHaveCount(0);expect(await lokaal(p)).toEqual([]);expect(p.fout).toEqual([])});
+
+test('bezoeker: broksilo uitrekenen zonder inloggen',async({browser})=>{
+  const p=await nieuw(browser);await p.evaluate(()=>{location.hash='reken-brok'});await expect(p.locator('#out')).toContainText('14 dagen');await p.fill('#c-brok-t','8,5');await expect(p.locator('#out')).toContainText('20 dagen');await p.fill('#c-brok-k','0');await expect(p.locator('#out')).toContainText('kan geen 0 zijn');
+  await p.evaluate(()=>{location.hash='reken-bult'});await p.selectOption('#b-si','+');await expect(p.locator('#f-op option')).toHaveCount(2);expect(await lokaal(p)).toEqual([]);expect(p.fout).toEqual([])});
