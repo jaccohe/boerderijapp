@@ -16,11 +16,15 @@ Webapp voor veehouderij en akkerbouw op https://boerderijapp.nl. Gewone HTML en 
 
 ## Met en zonder account
 
-De landkaart is om te kijken: tik land aan en je krijgt informatie. Met **Werkkaart maken** in het menu (`ui.kies` in `app.js`) tik je land bij elkaar en deel je dat met de loonwerker. Land dat daarbij nieuw is, komt pas bij Mijn percelen als de werkkaart echt gemaakt wordt.
+De landkaart is om te kijken: tik land aan en je krijgt informatie. Bij **Werkkaarten** (`V.werkkaarten`) staan alle werkkaarten, open en klaar. Die pagina open je uit het menu op de kaart, uit de menubalk als daar plek is, en anders vanaf Vandaag. Met **Nieuwe werkkaart** (`ui.kies` in `app.js`) tik je land bij elkaar en deel je dat met de loonwerker. Land dat daarbij nieuw is, komt pas bij Mijn percelen als de werkkaart echt gemaakt wordt.
 
-Zonder account is alleen de landkaart open: informatie per perceel, meten, samenvoegen, splitsen en een werkkaart met link en plaatje delen. Dat staat alleen in `sessionStorage` van het tabblad (`gst` in `app.js`). Een opdrachtlink bekijken kan ook zonder account. Rondkijken in de rest kan met het voorbeeldbedrijf (`demo`), dat niets bewaart. De rest werkt pas als iemand is ingelogd en een bedrijf in Google Drive heeft geopend (`VOL`). Gegevens die nog van vroeger op een toestel staan, blijven bewaard en gaan bij het inloggen mee.
+Regel: wat alleen rekent of iets laat zien werkt zonder account, inloggen is alleen nodig om iets van je eigen bedrijf te bewaren. Zonder account zijn er de landkaart (informatie, meten, samenvoegen, splitsen), alle rekenhulpen, werkkaarten maken en delen, en gras vergelijken. Wat iemand dan invult staat alleen in `sessionStorage` van het tabblad (`gst` en `ci` in `app.js`). Na het inloggen vraagt `online.verder()` of het mee moet naar het bedrijf. Een opdrachtlink bekijken kan ook zonder account. Rondkijken in de rest kan met het voorbeeldbedrijf (`demo`), dat niets bewaart. De rest, zoals dieren, voer en teelt van het eigen bedrijf, werkt pas als iemand is ingelogd en een bedrijf in Google Drive heeft geopend (`VOL`). Gegevens die nog van vroeger op een toestel staan, blijven bewaard en gaan bij het inloggen mee.
 
 Deellinks (`#k=`) bevatten alles zelf, er staat niets op een server. Percelen van RVO gaan mee als een punt, en wie de link opent haalt de grens op bij PDOK. Zelf getekend land gaat met zijn grens mee. De oude links (`#o=`) moeten blijven werken.
+
+## Gras vergelijken
+
+`grasD` in `app.js` zet grasland op volgorde met de nieuwste heldere beelden van Sentinel-2 en Landsat (HLS), via Microsoft Planetary Computer. Er wordt niets van bewaard. Het geeft met opzet geen kilo's: in de praktijktest van Wageningen (rapport 1251) was dat per snede te onnauwkeurig. Radar en doorrekenen met verwachte grasgroei zijn geprobeerd en hielpen niet; de cijfers staan in het commentaar bij `EXL`.
 
 ## Gegevens
 
