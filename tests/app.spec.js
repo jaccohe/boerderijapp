@@ -877,6 +877,20 @@ test('bezoeker: gras vergelijken zonder inloggen, door grasland aan te tikken',a
   await tikM(p,100,100);await expect(p.locator('#pn')).toContainText('1 stuk grasland');await tikM(p,100,300);await expect(p.locator('#pn')).toContainText('2 stukken grasland');await foto(p,'z5');await p.locator('#pn [data-a="gras"]').click();await expect(p.locator('#dlg h2').first()).toHaveText('Gras vergelijken');await expect(p.locator('#dlg [data-a="login"]')).toHaveCount(0);await p.locator('#dlg [data-a="dicht"]').first().click();
   await p.locator('#pn [data-a="kies"]').click();await expect(p.locator('.leaflet-tooltip')).toHaveCount(0);expect(await lokaal(p)).toEqual([]);expect(p.fout).toEqual([])});
 
+test('ontvangen werkkaart: blijft op het toestel zonder account, met de vinkjes, één keer, en is weg te halen',async({browser})=>{
+  const p=await kaart(browser,[vlak('Noord',0,0,200,200),vlak('Zuid',0,300,200,200)]);await knop(p,'onew');for(const i of['Noord','Zuid'])await p.locator(`[data-kp="${i}"]`).check();await p.selectOption('#o-s','Maaien');await p.fill('#o-van','Jansen');await p.locator('#of button.p').click();
+  const a=p.locator('#dlg a',{hasText:'Bekijk als loonwerker'}),u=await a.getAttribute('href'),it=q=>q.locator('main .it'),naar=async q=>{await q.goto('about:blank');await q.goto('/#werkkaarten');await expect(q.locator('h1')).toHaveText('Werkkaarten')};
+  /* de maker zelf krijgt hem niet bij ontvangen */
+  const [e]=await Promise.all([p.context().waitForEvent('page'),a.click()]);await expect(e.locator('main h1')).toHaveText('Maaien');expect(await e.evaluate(k=>localStorage.getItem(k+'ontv'),KEY)).toBe(null);await e.close();
+  let q=await nieuw(browser);const c=q.context();await q.goto(u);await expect(q.locator('main')).toContainText('bewaard op dit toestel');await q.locator('main section [data-a="oaf"]').first().click();await foto(q,'on-kaart');await q.close();
+  /* later, in een nieuw venster */
+  q=await c.newPage();q.fout=fouten(q);await naar(q);await expect(it(q)).toHaveCount(1);await expect(q.locator('main h2')).toHaveText(['Ontvangen']);await expect(it(q)).toContainText('Maaien voor Jansen');await expect(it(q)).toContainText('2 stukken land');await expect(it(q)).toContainText('1 van 2 klaar');await foto(q,'on-lijst');
+  await q.setViewportSize({width:320,height:568});expect(await past(q)).toBe(true);await foto(q,'on-320');
+  await it(q).locator('[data-a="onto"]').click();await expect(q.locator('main h1')).toHaveText('Maaien');await expect(q.locator('main section [data-a="oaf"]')).toHaveText(['✓ Klaar','Klaar']);await q.locator('main section [data-a="oaf"]').nth(1).click();await q.goBack();await expect(it(q)).toContainText('alles klaar');
+  await q.goto(u);await q.reload();await q.locator('main [data-a="loon"]').click();await expect(it(q)).toHaveCount(1);
+  await it(q).locator('[data-a="ontx"]').click();await expect(q.locator('.empty')).toBeVisible();await q.locator('[data-a="ontu"]').click();await expect(it(q)).toContainText('alles klaar');await it(q).locator('[data-a="ontx"]').click();await naar(q);await expect(it(q)).toHaveCount(0);
+  expect(await lokaal(q)).toEqual([]);expect([...p.fout,...q.fout]).toEqual([])});
+
 test('torensilo voor brok: telt vanzelf af met de brok van de koeien, meldt op tijd, en bijvullen is een tik',async({browser})=>{
   const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},u:1},...[1,2,3,4].map(i=>({...koe(i),mlk:30,bk:5})),{id:'sx',k:'silo',t:'Silo oud',op:'t',cap:10,vr:.2,d:dagen(-4),vv:'b',u:1}]);
   /* 4 koeien x 5 kg = 20 kg per dag; van 200 kg is na 4 dagen 120 kg over, dus nog 6 dagen */
