@@ -692,3 +692,10 @@ test('pc: bestand in het scherm slepen',async({browser})=>{
   const p=await pc(browser,[{id:'inst',k:'inst',mod:{vee:1},u:1}]),d=p.locator('#dlg');await p.locator('#n [data-t="vee"]').click();await laatVallen(p,'vee.csv','Koenummer;Naam\n12;Bertha\n48;Klaske');await expect(d.locator('h2')).toContainText('2 dieren gevonden');await p.locator('#dlg [data-a="dicht"]').first().click();
   await p.locator('#n [data-t="vandaag"]').click();await laatVallen(p,'vee.csv','Koenummer;Naam\n12;Bertha\n48;Klaske');await expect(d.locator('h2')).toHaveText('Wat is dit?');await d.locator('[data-k="koe"]').click();await expect(d.locator('h2')).toContainText('2 dieren gevonden');expect(p.fout).toEqual([]);
   const g=await pc(browser);await laatVallen(g,'vee.csv','x');await expect(g.locator('#toast')).toContainText('Log eerst in');expect(g.fout).toEqual([])});
+test('voorbeeld: veel dieren in groepen op verschillende locaties, met een gevuld register',async({browser})=>{
+  const p=await nieuw(browser);await p.locator('[data-a="demo1"]').click();await foto(p,'vb-vandaag');await p.locator('#n [data-t="vee"]').click();
+  await expect(p.locator('main .lc h3')).toHaveText(['Huurstal Dijkweg','Jongveestal','Lange stuk','Ligboxenstal','Natuurland Zeedijk']);await expect(p.locator('main')).toContainText('45 dieren');await foto(p,'vb-loc');
+  await p.locator('[data-a="regd"]').click();await expect(p.locator('#rgf summary b')).toHaveText(['Ligboxenstal naar Huurstal Dijkweg','Achter de stal naar Lange stuk','Achter de stal naar Natuurland Zeedijk','Jongveestal naar Huurstal Dijkweg']);await foto(p,'vb-reg');await p.locator('#dlg [data-a="dicht"]').first().click();
+  for(const v of await p.locator('[data-a="vv"]').evaluateAll(a=>a.map(x=>x.dataset.v))){await p.locator(`[data-a="vv"][data-v="${v}"]`).click();await foto(p,'vb-'+v)}
+  await p.locator('#n [data-t="voer"]').click();await p.locator('[data-a="vsel"][data-v="curve"]').click();await foto(p,'vb-brok');
+  expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(p.fout).toEqual([])});
