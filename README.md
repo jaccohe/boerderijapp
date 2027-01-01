@@ -24,7 +24,7 @@ Deellinks (`#k=`) bevatten alles zelf, er staat niets op een server. Percelen va
 
 ## Gegevens
 
-Op het toestel staat alles in `localStorage` onder `boerderijhulp1`. Verander die naam niet, dan raken gebruikers hun gegevens kwijt. Online krijgt elke wijziging een nieuwe regel in het blad `Gegevens` (id, soort, tijd, JSON); per id telt de nieuwste. Soort `lw` is werk voor klanten uit het vroegere tabje Werk: dat blijft bewaard, maar de app toont het niet meer.
+Op het toestel staat alles in `localStorage` onder `boerderijhulp1`. Verander die naam niet, dan raken gebruikers hun gegevens kwijt. Online krijgt elke wijziging een nieuwe regel in het blad `Gegevens` (id, soort, tijd, JSON); per id telt de nieuwste. Soort `lw` is werk voor klanten uit het vroegere tabje Werk: dat blijft bewaard, maar de app toont het niet meer. Soort `groep` is een groep vee met zijn plek (`w`), soort `plek` een stal of andere plek die geen perceel is. Een dier onthoudt zijn groep in `gr`; los daarvan staat `sg`, de melkstal voor de brok.
 
 ## Percelen van RVO, elk jaar
 
