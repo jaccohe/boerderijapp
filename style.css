@@ -108,3 +108,6 @@ dialog.zij{position:fixed;left:auto;right:0;bottom:0;margin:0;width:440px;height
 .w.tlw{grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:start}.tlw>*{grid-column:1/-1}.tlw>section:nth-of-type(1){grid-column:1;position:sticky;top:20px}.tlw>section:nth-of-type(2){grid-column:2}
 .hero div{left:max(16px,calc(50% - 624px))}nav button{flex-basis:130px}}
 .sleep::after{content:'Laat los om in te lezen';position:fixed;inset:12px;z-index:4000;display:grid;place-items:center;border:4px dashed var(--gr);border-radius:16px;background:color-mix(in srgb,var(--bg) 80%,transparent);font-size:30px;font-weight:700;pointer-events:none}
+/* grashoogte op de werkkaart: alleen bij maaien en inkuilen. Onder het perceel naast de opmerking */
+#of:not(.gras) .gh{display:none}.kl .gh{grid-column:3;grid-row:2}.gras .kl:has(.gh) .on{grid-column:2}.kl:has([data-kp]:not(:checked)) .gh{display:none}
+.bt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:6px}.bt th,.bt td{padding:7px 4px;border-top:1px solid var(--line);text-align:right;font-weight:400}.bt thead th{border:0;color:var(--mid)}.bt th:first-child{text-align:left}
