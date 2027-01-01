@@ -8,7 +8,7 @@ Webapp voor veehouderij en akkerbouw op https://boerderijapp.nl. Gewone HTML en 
 | --- | --- |
 | `index.html`, `app.js`, `style.css` | de app |
 | `config.js` | adres van de inlogserver en de openbare Google-sleutels |
-| `pwa.js`, `sw.js`, `manifest.webmanifest`, `icons/` | installeren, werken zonder internet, bijwerken |
+| `pwa.js`, `sw-app.js`, `sw.js`, `manifest.webmanifest`, `icons/` | installeren, werken zonder internet, bijwerken |
 | `kiezer.html`, `kiezer.js` | bestandskiezer van Google voor een gedeeld bedrijf |
 | `inlogserver/` | PHP-bestand dat gebruikers ingelogd houdt, voor `login.boerderijapp.nl` |
 | `percelen/`, `gereedschap/percelen.py` | de voorlopige gewaspercelen van het nieuwste jaar, en het script dat ze maakt |
@@ -57,7 +57,7 @@ De landkaart werkt nu. Voor accounts:
 
 ## Wijzigen en testen
 
-Verhoog `VERSIE` in `sw.js` bij elke wijziging; `.github/workflows/versie.yml` doet het anders zelf.
+Wijzig `sw.js` nooit zelf. `.github/workflows/versie.yml` schrijft dat bestand na elke samenvoeging opnieuw, met het aantal commits als versienummer. Zo krijgen telefoons de nieuwe versie en geeft het nummer geen conflict. De code voor werken zonder internet staat in `sw-app.js`.
 
 ```sh
 npm install
