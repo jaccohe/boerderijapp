@@ -568,7 +568,7 @@ test('vee: verplaatsen begint op een plek, een nieuwe groep die al bij elkaar lo
   const geen=async()=>expect(await p.locator('button:visible',{hasText:/erplaatsen|ocatie kiezen|hierheen|land halen/}).allInnerTexts());(await geen()).toEqual(['Dieren verplaatsen']);
   const dlg=async()=>expect(await p.locator('#dlg button',{hasText:/erplaatsen|ocatie kiezen|hierheen|land halen/}).count()).toBe(0),dicht=()=>p.locator('#dlg [data-a="dicht"]').click();
   await p.locator('main [data-a="open"][data-id="sch"]').click();await dlg();await dicht();await p.locator('main [data-a="locd"]').first().click();await dlg();await p.locator('#dlg .tg').first().click();await dlg();await dicht();
-  await p.locator('[data-a="grnw"]').click();await p.fill('#gr-t','Pinken');await p.locator('#grf button.p').click();for(const n of['301','302'])await p.locator('[data-a="grkt"]',{hasText:n}).click();await p.locator('#gk-o').click();await expect(p.locator('#dlg')).toBeHidden();
+  await p.locator('[data-a="vv"][data-v="b"]').click();await p.locator('[data-a="grnw"]').click();await p.fill('#gr-t','Pinken');await p.locator('#grf button.p').click();for(const n of['301','302'])await p.locator('[data-a="grkt"]',{hasText:n}).click();await p.locator('#gk-o').click();await expect(p.locator('#dlg')).toBeHidden();
   const g=(await soort(p,'groep')).find(x=>x.t==='Pinken');expect([g.w,g.wt,g.d]).toEqual(['a','Thuis','2026-01-02']);expect(await soort(p,'vp')).toHaveLength(0);
   await vpl(p);await expect(p.locator('#gk-g .vk')).toHaveText([/Pinken 2 dieren\s*Thuis/,/Schapen 80 dieren\s*Thuis/]);await p.setViewportSize({width:320,height:568});expect(await past(p)).toBe(true);expect(p.fout).toEqual([])});
 test('vee: alleen een groep zonder nummers verplaatsen',async({browser})=>{
