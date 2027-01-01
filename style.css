@@ -93,8 +93,9 @@ body:has(#pn:not([hidden])) #toast{bottom:auto;top:120px}
 /* pdf in de app */
 #pdfv{overflow-x:auto;display:grid;gap:10px;justify-items:start}#pdfv canvas{display:block;width:100%;aspect-ratio:595/842;background:#fff;border:1px solid var(--line);cursor:zoom-in}#pdfv.groot canvas{width:220%;cursor:zoom-out}dialog:has(#pdfv){width:min(760px,calc(100vw - 12px));padding:12px;max-height:96%}
 
-/* locatie met dieren: tik op de naam om te kijken */
-.lc h3{font-size:21px;line-height:1.2}.lc h3 button{background:none;padding:0;font-weight:600;text-align:left}
+.lc h3{font-size:21px;line-height:1.2}
+/* beheer */
+.bk{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.bk button{padding:6px 11px;font-size:16px}@media(max-width:379px){.bk{max-width:110px}}
 
 /* breed scherm: de tekening wordt daar te ver afgesneden, dan alleen de titel */
 @media(min-width:600px){.hero.laag{background:none}.hero.laag svg{display:none}.hero.laag div{position:static;max-width:900px;margin:auto;padding:20px 16px 0;color:var(--ink)}.hero.laag h1{font-size:34px}.hero.laag button{background:var(--soft);color:var(--ink)}}
