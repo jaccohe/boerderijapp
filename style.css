@@ -119,3 +119,4 @@ dialog.zij{position:fixed;left:auto;right:0;bottom:0;margin:0;width:440px;height
 .ka{display:block;width:100%;max-height:min(46vh,440px);background:light-dark(#d9e8c8,#233a2b);border-radius:10px;user-select:none}.ka text{fill:#17251c;stroke:#fff;stroke-width:.28em;paint-order:stroke;stroke-linejoin:round;font-weight:700;pointer-events:none}.ka .dg{cursor:grab;touch-action:none}#ka-n{white-space:nowrap}
 .kal{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 12px}.kal b{font-weight:600}.how summary{font-size:16px}
 >>>>>>> origin/kuilbult
+.sg{border-top:1px solid var(--line);padding:8px 0;display:grid;gap:6px}.sg>label:last-child{margin-left:34px;max-width:240px}

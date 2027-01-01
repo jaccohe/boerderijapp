@@ -891,6 +891,26 @@ test('ontvangen werkkaart: blijft op het toestel zonder account, met de vinkjes,
   await it(q).locator('[data-a="ontx"]').click();await expect(q.locator('.empty')).toBeVisible();await q.locator('[data-a="ontu"]').click();await expect(it(q)).toContainText('alles klaar');await it(q).locator('[data-a="ontx"]').click();await naar(q);await expect(it(q)).toHaveCount(0);
   expect(await lokaal(q)).toEqual([]);expect([...p.fout,...q.fout]).toEqual([])});
 
+test('torensilo hoort bij groepen: telt met hun dieren, volgt verplaatsen en deelt met een tweede silo',async({browser})=>{
+  const g=(id,t,n=0)=>({id,k:'groep',t,n,w:'',log:[],u:1}),S=async p=>Object.fromEntries((await soort(p,'silo')).map(x=>[x.t,x]));
+  const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},u:1},g('gm','Melkkoeien'),g('gs','Schapen',40),g('gd','Droog'),...[1,2,3,4].map(i=>({...koe(i),mlk:30,bk:5,gr:'gm'})),{id:'so',k:'silo',t:'Oud',op:'t',cap:10,vr:5,d:dagen(-10),vv:'b',u:1}]);
+  /* zonder groep blijft alles zoals het was; een groep zonder melkkoeien vraagt om kilo's */
+  await boer(p);await expect(p.locator('#silo')).toContainText('Nog ± 4,8 van 10 ton');await p.locator('#silo [data-a="new"]').click();await p.fill('#f-t','Silo 2');await p.selectOption('#f-op','t');await expect(p.locator('#f-vv')).toBeVisible();await p.fill('#f-cap','8');await p.fill('#f-vr','2');
+  await p.locator('[data-sg="gs"]').check();await expect(p.locator('#f-vv')).toBeHidden();await expect(p.locator('[data-sk="gm"]')).toBeHidden();await p.locator('#ff button.p').click();await expect(p.locator('#fe')).toContainText('uit Schapen');await p.fill('[data-sk="gs"]','0,5');await p.locator('[data-sg="gm"]').check();await p.setViewportSize({width:320,height:568});expect(await past(p)).toBe(true);await foto(p,'sg1');await p.locator('#ff button.p').click();
+  expect((await S(p))['Silo 2'].gr).toEqual([['gm',null],['gs',.5]]);await expect(p.locator('#silo')).toContainText('Torensilo voor Melkkoeien en Schapen');
+  const dag=async()=>{await p.evaluate(()=>{location.hash='voer'});await p.locator('[data-a="vsel"][data-v="curve"]').click();return p.locator('main section').first()};
+  await expect(await dag()).toContainText('40 kg per dag, voor Melkkoeien en Schapen');
+  /* de oude silo ook voor de melkkoeien: samen delen ze de 20 kg, en wat er al uit was blijft eruit */
+  await boer(p);await p.locator('#silo .it',{hasText:'Oud'}).locator('[data-a="edit"]').click();await p.locator('[data-sg="gm"]').check();await p.locator('#ff button.p').click();expect((await S(p)).Oud).toMatchObject({vr:4.8,d:dagen(0)});const d=await dag();await expect(d).toContainText('10 kg per dag, voor Melkkoeien');await expect(d).toContainText('30 kg per dag');expect(p.fout).toEqual([])});
+
+test('broksilo volgt de groep: een koe eruit telt vanaf vandaag, en ongedaan maken zet alles terug',async({browser})=>{
+  const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},u:1},{id:'gm',k:'groep',t:'Melkkoeien',n:0,w:'',log:[],u:1},...[1,2].map(i=>({...koe(i),mlk:30,bk:5,gr:'gm'})),{id:'so',k:'silo',t:'Silo',op:'t',cap:10,vr:5,d:dagen(-10),gr:[['gm',null]],u:1}]),s=async()=>(await soort(p,'silo'))[0];
+  const kg=async n=>{await p.evaluate(()=>{location.hash='voer'});await p.locator('[data-a="vsel"][data-v="curve"]').click();await expect(p.locator('main section').first()).toContainText(n+' kg per dag, voor Melkkoeien')},groepen=async()=>{await p.evaluate(()=>{location.hash='vee'});await p.locator('[data-a="vv"][data-v="b"]').click()};
+  await kg(10);await groepen();await p.locator('main [data-a="open"][data-id="gm"]').click();await expect(p.locator('#dlg')).toContainText('Eet uit Silo.');await p.locator('#dlg [data-a="grk"]').click();await p.locator('[data-a="grkf"][data-f="alle"]').click();await p.locator('[data-a="grkt"]',{hasText:'1'}).first().click();await p.locator('#gk-o').click();expect(await s()).toMatchObject({vr:4.9,d:dagen(0)});
+  await p.locator('#toast button').click();expect(await s()).toMatchObject({vr:5,d:dagen(-10)});await kg(10);
+  /* groep weg: de app zegt het, en de stand springt niet terug */
+  await groepen();await p.locator('main [data-a="grx"]').click();expect(await s()).toMatchObject({vr:4.9});await boer(p);await expect(p.locator('#silo')).toContainText('Nog ± 4,9 van 10 ton. De groep bestaat niet meer');expect(p.fout).toEqual([])});
+
 test('torensilo voor brok: telt vanzelf af met de brok van de koeien, meldt op tijd, en bijvullen is een tik',async({browser})=>{
   const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},u:1},...[1,2,3,4].map(i=>({...koe(i),mlk:30,bk:5})),{id:'sx',k:'silo',t:'Silo oud',op:'t',cap:10,vr:.2,d:dagen(-4),vv:'b',u:1}]);
   /* 4 koeien x 5 kg = 20 kg per dag; van 200 kg is na 4 dagen 120 kg over, dus nog 6 dagen */
@@ -914,3 +934,7 @@ test('ontvangen werkkaart: een gewijzigde vervangt de oude, met vinkjes, en een 
   /* een link zonder nummer, van voor deze versie, blijft werken */
   const oud=await q.evaluate(()=>{const w=schrijver();w.v(1);w.v(0);w.t('Hooi halen');w.v(0);w.t('');w.v(0);w.t('Piet');w.v(1);w.v(0);w.t('Kamp');w.v(400);return w.uit()});await open('/#k='+oud);await expect(q.locator('main h1')).toHaveText('Hooi halen');await expect(b).toHaveCount(0);await q.locator('main [data-a="loon"]').click();await expect(it).toHaveCount(2);
   expect([...p.fout,...q.fout]).toEqual([])});
+
+test('bezoeker: broksilo uitrekenen zonder inloggen',async({browser})=>{
+  const p=await nieuw(browser);await p.evaluate(()=>{location.hash='reken-brok'});await expect(p.locator('#out')).toContainText('14 dagen');await p.fill('#c-brok-t','8,5');await expect(p.locator('#out')).toContainText('20 dagen');await p.fill('#c-brok-k','0');await expect(p.locator('#out')).toContainText('kan geen 0 zijn');
+  await p.evaluate(()=>{location.hash='reken-bult'});await p.selectOption('#b-si','+');await expect(p.locator('#f-op option')).toHaveCount(2);expect(await lokaal(p)).toEqual([]);expect(p.fout).toEqual([])});
