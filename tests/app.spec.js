@@ -701,6 +701,37 @@ test('voorbeeld: veel dieren in groepen op verschillende locaties, met een gevul
   await p.locator('#n [data-t="voer"]').click();await p.locator('[data-a="vsel"][data-v="curve"]').click();await foto(p,'vb-brok');
   expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(p.fout).toEqual([])});
 
+/* kuilbult: 6 meter breed en gemiddeld 1 meter hoog met gronddek is 5,0 m³ per meter in tabel 5.6 van het Handboek Melkveehouderij, met folie van 8 meter */
+test('kuilbult: maten volgens het handboek, hectares en grashoogte van je land, en daarna in een vaste silo',async({browser})=>{
+  const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},u:1},vlak('Noord',0,0,200,200,{gew:'Grasland, blijvend',gh:22,ghd:dagen(0)}),vlak('Zuid',0,300,200,200,{gew:'Grasland, blijvend'}),vlak('Mais',0,600,200,200,{gew:'Mais, snij-'}),rant]);
+  expect(await p.evaluate(()=>{const u=bult({kg:100000,s:'g',ds:40,op:'r',b:6,h:1,gd:true});return[Math.round(u.per/dens({s:'g',ds:40,op:'r',h:1,gd:true})*100)/100,u.fb,bult({kg:1,s:'g',ds:40,op:'r',b:3,h:2,gd:true})]})).toEqual([5,8,null]);
+  await p.evaluate(()=>{location.hash='reken-bult'});await expect(p.locator('main h1')).toHaveText('Kuilbult');await expect(p.locator('#b-ha')).toHaveValue('8');await expect(p.locator('#b-opb')).toHaveValue('3060');await foto(p,'kb1');
+  await p.locator('#b-p summary').click();await p.locator('[data-bp="Noord"]').uncheck();await expect(p.locator('#b-ha')).toHaveValue('4');await expect(p.locator('#b-opb')).toHaveValue('3500');
+  await p.fill('#b-gh','26');await expect(p.locator('#b-opb')).toHaveValue('3280');await p.locator('#b-ha').focus();expect((await soort(p,'perc')).find(x=>x.id==='Zuid')).toMatchObject({gh:26,ghd:dagen(0)});
+  await p.locator('[data-a="bk"][data-v="m"]').click();await expect(p.locator('#b-ha')).toHaveValue('4');await expect(p.locator('#b-opb')).toHaveValue('16000');await expect(p.locator('#b-gh')).toHaveCount(0);await expect(p.locator('#out')).toContainText('64 ton');await expect(p.locator('#bx')).toContainText('m per week');
+  await p.selectOption('#b-si','+');await p.fill('#f-t','Silo links');await p.fill('#f-l','40');await p.fill('#f-b','8');await p.fill('#f-w','1,5');await p.locator('#ff button.p').click();await expect(p.locator('#b-si')).toHaveValue(/x/);await expect(p.locator('#b-h')).toHaveCount(0);await expect(p.locator('#out')).toContainText('gemiddeld hoog in Silo links');await foto(p,'kb2');
+  await p.fill('#b-ha','20');await expect(p.locator('#out')).toContainText('Past niet');await expect(p.locator('#out')).toContainText('droge stof blijft over');await expect(p.locator('[data-a="bkuil"]')).toHaveCount(0);
+  await p.fill('#b-ha','4');await p.locator('[data-a="bkuil"]').click();await p.fill('#f-t','Maïskuil');await p.locator('#ff button.p').click();const s=(await soort(p,'silo'))[0];expect((await soort(p,'kuil'))[0]).toMatchObject({ton:64,b:8,op:'s',si:s.id,s:'m',use:false,n:100});
+  await expect(p.locator('main .kuil')).toContainText('Silo links');
+  /* een kuil toevoegen: de silo vult breedte en opslag in */
+  await p.locator('[data-a="kuiln"]').click();await p.locator('[data-a="kuila"]').click();await p.selectOption('#f-si',s.id);await expect(p.locator('#f-b')).toHaveValue('8');await expect(p.locator('#f-op')).toHaveValue('s');await p.locator('#ff [data-a="dicht"]').click();
+  /* beheren bij Mijn boerderij; een kuil overleeft het weghalen van zijn silo */
+  await boer(p);await expect(p.locator('#silo')).toContainText('Nu: Maïskuil');await foto(p,'kb3');await p.locator('#silo [data-a="edit"]').click();await p.fill('#f-t','Silo rechts');await p.locator('#ff button.p').click();await expect(p.locator('#silo')).toContainText('Silo rechts');await p.locator('#silo [data-a="wis"]').click();await expect(p.locator('#silo')).not.toContainText('Silo rechts');
+  await p.evaluate(()=>{location.hash='voer'});await expect(p.locator('main .kuil')).toContainText('Maïskuil');await p.locator('main [data-c="bult"]').click();await expect(p.locator('#b-h')).toHaveValue('1,5');expect(p.fout).toEqual([])});
+
+test('grashoogte op de werkkaart: één keer invullen, mee in de link, en de loonwerker kan hem verbeteren',async({browser})=>{
+  const gr={gew:'Grasland, blijvend'},p=await kaart(browser,[vlak('Noord',0,0,200,200,gr),vlak('Zuid',0,300,200,200,gr)]);await knop(p,'onew');for(const i of['Noord','Zuid'])await p.locator(`[data-kp="${i}"]`).check();await expect(p.locator('#o-gh')).toBeHidden();await expect(p.locator('[data-kg="Zuid"]')).toBeHidden();
+  await p.selectOption('#o-s','Maaien');await p.fill('#o-gh','26');await p.fill('[data-kg="Zuid"]','16');await expect(p.locator('#o-t')).toContainText('± 20 ton ds');await foto(p,'gh1');await p.locator('#of button.p').click();await expect(p.locator('#dl-w')).toBeVisible({timeout:20000});await foto(p,'gh2');
+  expect((await soort(p,'perc')).map(x=>[x.id,x.gh,x.ghd]).sort()).toEqual([['Noord',26,dagen(0)],['Zuid',16,dagen(0)]]);const u=await p.locator('#dlg a',{hasText:'Bekijk als loonwerker'}).getAttribute('href');
+  const q=await nieuw(browser);await q.goto(u);await q.reload();await expect(q.locator('main section')).toContainText('gras 26 cm, ± 13 ton ds');await expect(q.locator('#kbs')).toHaveText('± 20 ton ds');await q.locator('#kb summary').click();await expect(q.locator('#kbu')).toContainText('lang, met de oprit',{ignoreCase:true});
+  await q.locator('[data-kb="p"]').nth(1).fill('26');await expect(q.locator('#o-tt')).toContainText('± 26 ton ds');await foto(q,'gh3');await q.locator('main [data-a="oaf"]').nth(1).click();expect(new URL(await q.locator('#afw a').getAttribute('href')).searchParams.get('text')).toContain('- Zuid, gras was 26 cm');
+  await q.reload();await expect(q.locator('#kbs')).toHaveText('± 26 ton ds');await q.setViewportSize({width:320,height:568});await q.locator('#kb summary').click();expect(await past(q)).toBe(true);
+  /* met een liniaal staat dezelfde maat er als 43,3 cm */
+  await q.locator('[data-a="kbm"][data-v="l"]').click();await expect(q.locator('[data-kb="p"]').nth(1)).toHaveValue('43,3');await expect(q.locator('#kbs')).toHaveText('± 26 ton ds');await q.locator('[data-kb="p"]').nth(1).fill('30');await expect(q.locator('#kbs')).toHaveText('± 21 ton ds');
+  /* van de werkkaart naar de kuilbult, zonder iets nog eens in te vullen */
+  await p.locator('[data-a="bo"]').click();await expect(p.locator('#b-ha')).toHaveValue('8');await expect(p.locator('#b-opb')).toHaveValue('2460');await p.setViewportSize({width:320,height:568});expect(await past(p)).toBe(true);expect([...p.fout,...q.fout]).toEqual([])});
+
+
 /* hulp bij het weiden: land nodig, verdelen op een kaartje, en schatten uit de grashoogte */
 const zomer=async p=>{await p.clock.setFixedTime(new Date('2026-07-10T12:00'));await p.reload();await veeT(p)},weW=p=>p.locator('[data-a="vv"][data-v="w"]').click(),
   gr_=(id,t,x,y,b,h,e={})=>vlak(id,x,y,b,h,{id,t,gew:'Grasland, blijvend',...e}),hulpD=(...x)=>[{id:'inst',k:'inst',mod:{vee:1},u:1},...x,mk({w:'',wt:'',d:'',n:60})];
@@ -743,7 +774,7 @@ test('weiden: samengevoegd land verdelen, stroken, blokken, en een groep die de 
   await weW(p);await p.locator('[data-a="we"][data-id="sch"]').last().click();await p.locator('[data-k="st"]').click();await p.locator('[data-a="wet"][data-w="c"]').click();await expect(p.locator('#we-b')).toContainText('Hoeveel gras deze dieren eten weet de app niet');await p.locator('[data-a="weOp"]').click();await p.locator('.how summary').click();await p.fill('#we-o','1,5');await p.locator('#weof button').click();await expect(p.locator('#dlg')).toContainText('Voor 45 dieren heb je in de zomer ongeveer 1,1 ha nodig');
   await weDicht(p);await foto(p,'h-tab');expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(p.fout).toEqual([])});
 test('mijn boerderij: vanuit Instellingen, met locaties en de plek op de kaart, en terug',async({browser})=>{
-  const p=await nieuw(browser,null,null,veeD());await p.locator('.hero [data-a="inst"]').click();await p.locator('#dlg [data-a="boer"]').click();await expect(p.locator('#dlg')).toBeHidden();await expect(p.locator('main h2')).toHaveText(['Stallen en locaties','Plek op de kaart']);await foto(p,'boerderij');
+  const p=await nieuw(browser,null,null,veeD());await p.locator('.hero [data-a="inst"]').click();await p.locator('#dlg [data-a="boer"]').click();await expect(p.locator('#dlg')).toBeHidden();await expect(p.locator('main h2')).toHaveText(['Stallen en locaties','Voersilo\'s','Plek op de kaart']);await foto(p,'boerderij');
   await p.locator('[data-a="locn"]').click();await p.fill('#lc-t','Huurstal');await p.locator('#lcf button.p').click();await expect(p.locator('#plb')).toContainText('Huurstal');await p.locator('#plb [data-a="plx"]').click();await expect(p.locator('#plb')).not.toContainText('Huurstal');await p.locator('#toast [data-a="undo"]').click();await expect(p.locator('#plb')).toContainText('Huurstal');
   await p.reload();await expect(p.locator('h1')).toHaveText('Mijn boerderij');await p.setViewportSize({width:320,height:568});expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   /* een locatie typen kan ook nog gewoon bij het verplaatsen; Groepen verwijst hierheen */
@@ -751,3 +782,9 @@ test('mijn boerderij: vanuit Instellingen, met locaties en de plek op de kaart, 
   await boer(p);await p.locator('[data-a="erf"]').click();await expect(p.locator('#pn')).toContainText('Tik op de kaart');expect(p.fout).toEqual([]);
   const a=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{akker:1},u:1}]);await boer(a);await expect(a.locator('main h2')).toHaveText(['Plek op de kaart']);
   const g=await nieuw(browser);await g.evaluate(()=>{location.hash='boerderij'});await expect(g.locator('h1')).toHaveText('Boerderijapp')});
+
+test('grashoogte met een liniaal: wisselen rekent de bewaarde maat om, en de link zegt waarmee gemeten is',async({browser})=>{
+  const p=await kaart(browser,[vlak('Noord',0,0,200,200,{gew:'Grasland, blijvend',gh:24,ghd:dagen(0)})]);await knop(p,'onew');await p.locator('[data-kp="Noord"]').check();await p.selectOption('#o-s','Maaien');await expect(p.locator('[data-kg="Noord"]')).toHaveValue('24');
+  await p.locator('#of [data-a="gm"][data-v="l"]').click();await expect(p.locator('[data-kg="Noord"]')).toHaveValue('40');await expect(p.locator('#o-t')).toContainText('± 12 ton ds');await p.fill('[data-kg="Noord"]','35');await expect(p.locator('#o-t')).toContainText('± 9,8 ton ds');await p.locator('#of button.p').click();await expect(p.locator('#dl-w')).toBeVisible({timeout:20000});await foto(p,'gl1');
+  expect((await soort(p,'perc'))[0].gh).toBe(21);const q=await nieuw(browser);await q.goto(await p.locator('#dlg a',{hasText:'Bekijk als loonwerker'}).getAttribute('href'));await q.reload();await expect(q.locator('main section')).toContainText('gras 35 cm met liniaal, ± 9,8 ton ds');
+  await p.locator('[data-a="bo"]').click();await expect(p.locator('#b-gh')).toHaveValue('35');await expect(p.locator('#b-opb')).toHaveValue('2460');await p.fill('#b-gh','40');await expect(p.locator('#b-opb')).toHaveValue('2950');expect([...p.fout,...q.fout]).toEqual([])});
