@@ -921,3 +921,16 @@ test('torensilo voor brok: telt vanzelf af met de brok van de koeien, meldt op t
   await p.evaluate(()=>{location.hash='voer'});await p.locator('[data-a="vsel"][data-v="curve"]').click();await expect(p.locator('main')).toContainText('20 kg per dag');await foto(p,'to3');
   /* een torensilo is geen plek voor een kuil */
   await p.evaluate(()=>{location.hash='reken-bult'});await expect(p.locator('#b-si option')).toHaveText(['Andere plek','Silo toevoegen']);await p.setViewportSize({width:320,height:568});await boer(p);expect(await past(p)).toBe(true);expect(p.fout).toEqual([])});
+
+test('ontvangen werkkaart: een gewijzigde vervangt de oude, met vinkjes, en een oude link zet niets terug',async({browser})=>{
+  const p=await kaart(browser,[vlak('Noord',0,0,200,200),vlak('Zuid',0,300,200,200),vlak('Oost',300,0,200,200)]),dl=p.locator('#dlg'),u=()=>dl.locator('a',{hasText:'Bekijk als loonwerker'}).getAttribute('href'),klaar=async()=>{await p.locator('#of button.p').click();await expect(dl.locator('[data-a="oed"]')).toBeVisible()};
+  await knop(p,'onew');for(const i of['Noord','Zuid'])await p.locator(`[data-kp="${i}"]`).check();await p.selectOption('#o-s','Maaien');await klaar();const u1=await u();
+  await p.waitForTimeout(1100);await dl.locator('[data-a="oed"]').click();await p.locator('[data-kp="Zuid"]').uncheck();await p.evaluate(()=>{document.querySelectorAll('#of details').forEach(d=>d.open=true)});await p.locator('[data-kp="Oost"]').check();await p.fill('#o-n','Hek dicht');await klaar();const u2=await u();expect(u2).not.toBe(u1);
+  const q=await nieuw(browser),it=q.locator('main .it'),b=q.locator('#ontb'),open=async u=>{await q.goto('about:blank');await q.goto(u)},af=n=>q.locator('main section .it',{hasText:n}).locator('[data-a="oaf"]');
+  await open(u1);await expect(b).toHaveCount(0);await af('Noord').click();await af('Zuid').click();await open(u2);await expect(b).toContainText('Gewijzigd');await expect(b).toContainText('Erbij: Oost.');await expect(b).toContainText('Vervallen: Zuid.');await expect(b).toContainText('opmerking');
+  await expect(af('Noord')).toHaveText('✓ Klaar');await expect(af('Oost')).toHaveText('Klaar');await foto(q,'on-wijz');await q.setViewportSize({width:320,height:568});expect(await past(q)).toBe(true);await q.reload();await expect(b).toContainText('Erbij: Oost.');
+  await open(u1);await expect(b).toContainText('oude versie');await foto(q,'on-oud');await b.locator('[data-a="onto"]').click();await expect(b).toContainText('Erbij: Oost.');
+  await q.locator('main [data-a="loon"]').click();await expect(it).toHaveCount(1);await expect(it).toContainText('gewijzigd');await expect(it).toContainText('1 van 2 klaar');
+  /* een link zonder nummer, van voor deze versie, blijft werken */
+  const oud=await q.evaluate(()=>{const w=schrijver();w.v(1);w.v(0);w.t('Hooi halen');w.v(0);w.t('');w.v(0);w.t('Piet');w.v(1);w.v(0);w.t('Kamp');w.v(400);return w.uit()});await open('/#k='+oud);await expect(q.locator('main h1')).toHaveText('Hooi halen');await expect(b).toHaveCount(0);await q.locator('main [data-a="loon"]').click();await expect(it).toHaveCount(2);
+  expect([...p.fout,...q.fout]).toEqual([])});
