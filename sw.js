@@ -1,5 +1,5 @@
 /* Verhoog VERSIE bij elke wijziging aan de app, anders blijven telefoons de oude versie tonen. */
-const VERSIE='18';
+const VERSIE='19';
 const APP='boerderijapp-'+VERSIE,KAART='boerderijapp-kaart',MAX=1500;
 const BESTANDEN=['./','app.js','config.js','pwa.js','style.css','manifest.webmanifest','icons/icon.svg','icons/icon-192.png','icons/icon-512.png',
   'fonts/signika-latin-400-normal.woff2','fonts/signika-latin-500-normal.woff2','fonts/signika-latin-600-normal.woff2','fonts/signika-latin-700-normal.woff2',
