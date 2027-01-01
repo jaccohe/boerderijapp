@@ -1,0 +1,30 @@
+# Zet de voorlopige gewaspercelen van RVO online zodra PDOK een nieuw jaar heeft. Met de hand: Actions, Percelen bijwerken, Run workflow.
+name: Percelen bijwerken
+on:
+  schedule:
+    - cron: '17 4 * 6-9 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: percelen
+jobs:
+  bijwerken:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install shapely==2.* pyproj==3.* numpy==2.*
+      - run: python3 gereedschap/percelen.py
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A percelen
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Percelen bijgewerkt"
+          git pull -q --rebase
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true

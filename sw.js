@@ -1,5 +1,5 @@
 /* Verhoog VERSIE bij elke wijziging aan de app, anders blijven telefoons de oude versie tonen. */
-const VERSIE='13';
+const VERSIE='14';
 const APP='boerderijapp-'+VERSIE,KAART='boerderijapp-kaart',MAX=1500;
 const BESTANDEN=['./','app.js','config.js','pwa.js','style.css','manifest.webmanifest','icons/icon.svg','icons/icon-192.png','icons/icon-512.png',
   'fonts/signika-latin-400-normal.woff2','fonts/signika-latin-500-normal.woff2','fonts/signika-latin-600-normal.woff2','fonts/signika-latin-700-normal.woff2',
@@ -15,10 +15,13 @@ async function tegel(e){
   let r;try{r=await fetch(e.request.url,{mode:'cors',credentials:'omit'})}catch(x){return fetch(e.request)}
   if(r.ok){const k=r.clone();e.waitUntil(c.put(e.request.url,k).then(()=>snoei(c)).catch(()=>{}))}
   return r}
+/* welk jaar er in percelen/ staat: van internet als het kan, anders de laatste keer */
+async function vers(e){const c=await caches.open(KAART);try{const r=await fetch(e.request.url,{cache:'no-cache'});if(r.ok)await c.put(e.request.url,r.clone());return r}catch(x){return await c.match(e.request.url)||Response.error()}}
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;const u=new URL(e.request.url);
   if(u.hostname==='service.pdok.nl'&&u.pathname.includes('/wmts/'))return e.respondWith(tegel(e));
   if(u.origin!==location.origin)return;
+  if(u.pathname.includes('/percelen/'))return e.respondWith(u.pathname.endsWith('.bin')?tegel(e):vers(e));
   /* kiezer, privacy en voorwaarden zijn gewone pagina's die internet nodig hebben */
   if(e.request.mode==='navigate'&&/\.html$/.test(u.pathname)&&!u.pathname.endsWith('/index.html'))return;
   if(e.request.mode==='navigate')return e.respondWith(caches.open(APP).then(c=>c.match('./')).then(r=>r||fetch(e.request)));

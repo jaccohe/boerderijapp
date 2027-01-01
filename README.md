@@ -11,6 +11,7 @@ Webapp voor veehouderij, akkerbouw en loonwerk op https://boerderijapp.nl. Gewon
 | `pwa.js`, `sw.js`, `manifest.webmanifest`, `icons/` | installeren, werken zonder internet, bijwerken |
 | `kiezer.html`, `kiezer.js` | bestandskiezer van Google voor een gedeeld bedrijf |
 | `inlogserver/` | PHP-bestand dat gebruikers ingelogd houdt, voor `login.boerderijapp.nl` |
+| `percelen/`, `gereedschap/percelen.py` | de voorlopige gewaspercelen van het nieuwste jaar, en het script dat ze maakt |
 | `lib/`, `fonts/` | Leaflet 1.9.4, SheetJS 0.18.5, pdf.js 3.11.174, PMTiles 4.5.0, lettertype Signika |
 
 ## Met en zonder account
@@ -22,6 +23,15 @@ Deellinks (`#k=`) bevatten alles zelf, er staat niets op een server. Percelen va
 ## Gegevens
 
 Op het toestel staat alles in `localStorage` onder `boerderijhulp1`. Verander die naam niet, dan raken gebruikers hun gegevens kwijt. Online krijgt elke wijziging een nieuwe regel in het blad `Gegevens` (id, soort, tijd, JSON); per id telt de nieuwste.
+
+## Percelen van RVO, elk jaar
+
+PDOK geeft live alleen de laatste **definitieve** opgave. De **voorlopige** opgave van het nieuwe jaar komt rond eind juni uit, alleen als groot bestand. Die staat omgezet in `percelen/`. De app gebruikt steeds het nieuwste jaar van de twee, zonder aanpassing in de code:
+
+- **Voorlopige kaart:** de actie *Percelen bijwerken* kijkt van juni tot en met september elke maandag of er een nieuwe is en zet die online.
+- **Definitieve kaart:** heeft PDOK dat jaar zelf, dan schakelt de app vanzelf over.
+
+Staat de nieuwe kaart er in juli niet: **Actions → Percelen bijwerken → Run workflow**. GitHub zet een geplande actie uit als er 60 dagen niets in de repository verandert; klik dan eerst op **Enable workflow**.
 
 ## Online zetten
 
