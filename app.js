@@ -843,14 +843,6 @@ const erven=()=>{const e=set().erfs||{},l=locs().filter(x=>e[x]);return[...(set(
 function erfV(o){if(!o.s)return null;const E=erven(),P=opP(o).filter(p=>p.g);if(E.length<2||!P.length)return E[0]?.[1]||null;const b=box({type:'MultiPolygon',coordinates:P.flatMap(p=>polys(p.g))});return[...E].sort((x,y)=>boxM(b,[...x[1],...x[1]])-boxM(b,[...y[1],...y[1]]))[0][1]}
 const boxM=(a,b)=>{const[x,y]=mxy(a[1]);return Math.hypot(Math.max(0,a[0]-b[2],b[0]-a[2])*x,Math.max(0,a[1]-b[3],b[1]-a[3])*y)};
 function groepen(P){const G=P.map(p=>[p]);for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++)if(G[i].some(a=>G[j].some(b=>boxM(box(a.g),box(b.g))<700))){G[i].push(...G[j]);G.splice(j,1);i=-1;break}return G}
-/* zet elke opmerking zo dicht mogelijk bij haar land, zonder over cijfers, andere opmerkingen of de schaal te vallen. Geeft terug wat geen plek kreeg */
-function plekN(k,P,M,bezet,W,H,X){const uit=[],mis=[],raakt=(a,b)=>a[0]<b[2]+8&&b[0]<a[2]+8&&a[1]<b[3]+8&&b[1]<a[3]+8,px=P.map(p=>polys(p.g).map(q=>q[0].map(X)));
-  P.forEach((p,i)=>{if(!p.n)return;const m=M[i],mx=(m[0]+m[2])/2,my=(m[1]+m[3])/2;let best=null;
-    for(const br of[620,430,860,1200]){const t=regels(k,(P.length>1?p.nr+'. ':'')+p.n,br),bw=Math.max(...t.map(x=>k.measureText(x).width))+44,bh=t.length*56+26;if(bh>H*.6)continue;
-      for(const d of[14,60,120,190,260])for(let h=0;h<16;h++){const c=Math.cos(h*Math.PI/8),z=Math.sin(h*Math.PI/8),f=Math.min(((m[2]-m[0]+bw)/2+d)/Math.max(1e-6,Math.abs(c)),((m[3]-m[1]+bh)/2+d)/Math.max(1e-6,Math.abs(z)));
-        const x=Math.max(12,Math.min(W-12-bw,mx+c*f-bw/2)),y=Math.max(12,Math.min(H-12-bh,my+z*f-bh/2)),v=[x,y,x+bw,y+bh];if(bezet.some(b=>raakt(v,b)))continue;
-        const q=[x+bw/2,y+bh/2],af=Math.hypot(Math.max(0,m[0]-v[2],v[0]-m[2]),Math.max(0,m[1]-v[3],v[1]-m[3])),kost=af+t.length*6+(h===4?-10:0)+(px.some((g,j)=>j!==i&&g.some(c=>inR(q,c)))?250:0);if(!best||kost<best.kost)best={kost,v,t,af,van:[mx,(m[1]+Math.min(m[3],m[1]+68))/2]}}}
-    if(best){uit.push(best);bezet.push(best.v)}else mis.push(p)});return{uit,mis}}
 /* tekst afbreken op de breedte, in het lettertype dat k nu heeft; een te lang woord wordt geknipt */
 function regels(k,t,br){const u=[];let l='';for(let w of String(t||'').split(/\s+/).filter(Boolean)){if(l&&k.measureText(l+' '+w).width>br){u.push(l);l=''}else if(l){l+=' '+w;continue}while(k.measureText(w).width>br){let n=w.length-1;while(n>1&&k.measureText(w.slice(0,n)).width>br)n--;u.push(w.slice(0,n));w=w.slice(n)}l=w}if(l)u.push(l);return u}
 async function teken(P,erf,o,tot){
@@ -860,9 +852,8 @@ async function teken(P,erf,o,tot){
   const c=document.createElement('canvas'),k=c.getContext('2d'),F=(z,g=400)=>k.font=`${g} ${z}px Signika,"Trebuchet MS",sans-serif`;
   const rows=P.map(p=>[String(p.nr),p.t,nf(p.ha,2)+' ha',p.hv>0?nf(p.hv,1)+' '+o.eh+'/ha':'',p.hv>0&&telt(o.eh)?nf(p.ha*p.hv)+' '+o.eh:'']);
   F(44);const note=regels(k,o.opm??o.n??'',W-120).slice(0,6),E=erf&&X(erf),er=Math.max(58,75*pm),sm=[50,100,200,500,1000,2000,5000].find(m=>m*pm>150)||5000,sl=sm*pm,sy=E&&E[1]>H/2?98:H;
-  const C=P.map(p=>{const[a,b]=X(midden(p)),q=box(p.g),br=X([q[2],q[1]])[0]-X([q[0],q[1]])[0],hg=X([q[0],q[1]])[1]-X([q[0],q[3]])[1],ruim=br>190&&hg>150&&p.hv>0;return{a,ruim,y:ruim?b-24:b}}),M=C.map(({a,y,ruim})=>ruim?[a-125,y-37,a+125,y+88]:[a-37,y-37,a+37,y+37]);
-  F(46,600);const N=plekN(k,P,M,[...M,[24,sy-74,68+sl,sy-20],[W-440,H-38,W,H],...(E?[[E[0]-er-10,E[1]-er-70,E[0]+er+10,E[1]+er+(E[1]-er-36<40?70:10)]]:[]),...P.filter(p=>p.inr).map(p=>{const q=X(p.inr);return[q[0]-20,q[1]-20,q[0]+20,q[1]+20]})],W,H,X);
-  F(44);P.forEach((p,i)=>rows[i].n=N.mis.includes(p)?regels(k,p.n,W-190):[]);
+  const C=P.map(p=>{const[a,b]=X(midden(p)),q=box(p.g),br=X([q[2],q[1]])[0]-X([q[0],q[1]])[0],hg=X([q[0],q[1]])[1]-X([q[0],q[3]])[1],ruim=br>190&&hg>150&&p.hv>0;return{a,ruim,y:ruim?b-24:b}});
+  F(44);P.forEach((p,i)=>rows[i].n=regels(k,p.n,W-190));
   const inr=P.some(p=>p.inr),voet=150+rows.length*62+rows.reduce((t,q)=>t+q.n.length*54,0)+(P.length>1?70:0)+(note.length?note.length*56+20:0)+(inr?54:0)+30;c.width=W;c.height=H+voet;
   k.fillStyle='#d9e8c8';k.fillRect(0,0,W,H);let foto=false;
   if(!inCl()){const z=Math.max(8,Math.min(19,Math.round(Math.log2(S/256)))),t=S/2**z,js=[];for(let i=Math.floor(ox/t);i<=(ox+W)/t;i++)for(let j=Math.floor(oy/t);j<=(oy+H)/t;j++)js.push([i,j]);
@@ -876,8 +867,6 @@ async function teken(P,erf,o,tot){
     if(!foto){const u=er*.5,[a,b]=E;k.fillStyle='#a8321f';k.beginPath();k.moveTo(a-u,b-u*.05);k.lineTo(a,b-u*.9);k.lineTo(a+u,b-u*.05);k.closePath();k.fill();k.fillRect(a-u*.75,b-u*.05,u*1.5,u*.85);k.fillStyle='#fff';k.fillRect(a-u*.22,b+u*.2,u*.44,u*.6)}
     pil('Boerderij',E[0],E[1]-er-36<40?E[1]+er+36:E[1]-er-36,38,'#a8321f','#fff')}
   for(const p of P){if(p.inr){k.fillStyle='#e02a1a';k.strokeStyle='#fff';k.lineWidth=6;k.beginPath();k.arc(...X(p.inr),17,0,7);k.fill();k.stroke()}}
-  for(const{v,af,van:[a,b]}of N.uit)if(af>16){const x=Math.max(v[0]+20,Math.min(v[2]-20,a)),y=Math.max(v[1]+20,Math.min(v[3]-20,b));for(const[c,l]of[['#14301f',13],['#fff',7]]){k.strokeStyle=c;k.lineWidth=l;k.beginPath();k.moveTo(a,b);k.lineTo(x,y);k.stroke()}}
-  for(const{v,t}of N.uit){k.fillStyle='#fff';k.strokeStyle='#14301f';k.lineWidth=4;k.beginPath();k.roundRect(v[0],v[1],v[2]-v[0],v[3]-v[1],16);k.fill();k.stroke();F(46,600);k.fillStyle='#17251c';k.textAlign='left';k.textBaseline='middle';t.forEach((l,i)=>k.fillText(l,v[0]+22,v[1]+43+i*56))}
   for(const[i,p]of P.entries()){const{a,y,ruim}=C[i];k.fillStyle='#ffd21f';k.strokeStyle='#14301f';k.lineWidth=5;k.beginPath();k.arc(a,y,34,0,7);k.fill();k.stroke();F(42,700);k.fillStyle='#17251c';k.textAlign='center';k.textBaseline='middle';k.fillText(p.nr,a,y+3);if(ruim)pil(nf(p.hv,1)+' '+o.eh+'/ha',a,y+62,32,'#fff','#17251c')}
   k.fillStyle='rgba(255,255,255,.9)';k.fillRect(24,sy-74,sl+44,54);k.fillStyle='#17251c';k.fillRect(46,sy-36,sl,6);F(26,600);k.textAlign='left';k.textBaseline='alphabetic';k.fillText(sm<1000?sm+' m':sm/1000+' km',46,sy-44);
   if(foto){const t='Luchtfoto © Beeldmateriaal.nl, via PDOK';F(22);const q=k.measureText(t).width;k.fillStyle='rgba(255,255,255,.85)';k.fillRect(W-q-28,H-38,q+28,38);k.fillStyle='#17251c';k.fillText(t,W-q-14,H-12)}
