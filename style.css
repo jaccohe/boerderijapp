@@ -80,3 +80,4 @@ summary{cursor:pointer;min-height:44px;display:list-item;padding:9px 0;border-to
 /* op de kaart staat de melding boven, zodat de knoppen in het paneel vrij blijven */
 body:has(#pn:not([hidden])) #toast{bottom:auto;top:120px}
 .kl .on{grid-column:2/-1}.kl:has([data-kp]:not(:checked)) .on{display:none}
+.mt .jl{max-height:min(320px,46vh);overflow-y:auto;justify-self:start;width:210px}.mt .jl button[aria-current]{font-weight:700;background:var(--soft)}
