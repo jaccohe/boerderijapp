@@ -16,7 +16,7 @@ Webapp voor veehouderij, akkerbouw en loonwerk op https://boerderijapp.nl. Gewon
 
 ## Met en zonder account
 
-De landkaart is om te kijken: tik land aan en je krijgt informatie. Met **Werkkaart maken** (`ui.kies` in `app.js`) tik je land bij elkaar en deel je dat met de loonwerker. Land dat daarbij nieuw is, komt pas bij Mijn percelen als de werkkaart echt gemaakt wordt.
+De landkaart is om te kijken: tik land aan en je krijgt informatie. Met **Werkkaart maken** in het menu (`ui.kies` in `app.js`) tik je land bij elkaar en deel je dat met de loonwerker. Land dat daarbij nieuw is, komt pas bij Mijn percelen als de werkkaart echt gemaakt wordt.
 
 Zonder account is alleen de landkaart open: informatie per perceel, meten, samenvoegen, splitsen en een werkkaart met link en plaatje delen. Dat staat alleen in `sessionStorage` van het tabblad (`gst` in `app.js`). Een opdrachtlink bekijken kan ook zonder account. Rondkijken in de rest kan met het voorbeeldbedrijf (`demo`), dat niets bewaart. De rest werkt pas als iemand is ingelogd en een bedrijf in Google Drive heeft geopend (`VOL`). Gegevens die nog van vroeger op een toestel staan, blijven bewaard en gaan bij het inloggen mee.
 
