@@ -528,7 +528,7 @@ test('vee: register van verplaatsingen vult zichzelf en gaat als pdf mee',async(
 test('vee: alle locaties in een lijst, ook de lege: toevoegen, wijzigen en verwijderen',async({browser})=>{
   const p=await nieuw(browser,null,null,[...veeD().map(x=>x.nr==='12'?{...x,w:'a',wt:'Thuis',wd:'2026-01-02'}:x),{id:'a',k:'plek',t:'Thuis',u:1},{id:'b',k:'plek',t:'Huurstal',u:1},{id:'v',k:'vp',d:'2026-01-02',w:'a',wt:'Thuis',ub:'',dr:[[ 'x','12','','Huurstal','','2025-12-01']],u:1}]);await veeT(p);
   const b=p.locator('#plb'),open=t=>b.locator('.it button',{hasText:t}).first().click(),op=()=>p.locator('#lcf button.p').click();
-  await expect(b.locator('.it b')).toHaveText(['Huurstal','Stal 2','Thuis','Lange stuk']);await expect(b.locator('.it').first()).toContainText('geen dieren');
+  await expect(b.locator('.it b')).toHaveText(['Huurstal','Stal 2','Thuis','Lange stuk']);await expect(p.locator('main [data-a="grnw"]')).toHaveCount(1);await expect(b.locator('[data-a="grnw"]')).toBeVisible();await expect(b.locator('.it').first()).toContainText('geen dieren');
   /* toevoegen, met een adres en UBN. Een naam die al bestaat kan niet, ook niet van een melkstal of perceel */
   await b.locator('[data-a="locn"]').click();await op();await expect(p.locator('#fe')).toContainText('Vul een naam in');await p.fill('#lc-t','lange stuk');await op();await expect(p.locator('#fe')).toContainText('is er al');
   await p.fill('#lc-t','Dijkweg');await p.fill('#lc-a','Dijkweg 4, Ee');await p.fill('#lc-u','7654321');await foto(p,'loc-nieuw');await op();await expect(b.locator('.it').first()).toContainText('Dijkweg 4, Ee · UBN 7654321');
