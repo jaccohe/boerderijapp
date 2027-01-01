@@ -377,6 +377,14 @@ test('werkkaart op een smalle telefoon en op desktop: alles past',async({browser
   for(const[w,h]of[[320,568],[1440,900]]){const p=await bezoek(browser,buren);await p.setViewportSize({width:w,height:h});await p.waitForTimeout(400);await p.locator('.mt [data-a="menu"]').click();await foto(p,'n'+w);await p.locator('.mt [data-a="menu"]').click();const pas=()=>p.evaluate(()=>{const e=document.querySelector('#pn');return document.documentElement.scrollWidth<=innerWidth&&e.scrollWidth<=e.clientWidth});
     expect(await pas()).toBe(true);await wkk(p);await tikM(p,100,100);await tikM(p,100,300);await expect(p.locator('#pn h2')).toHaveText('8 ha');expect(await pas()).toBe(true);await foto(p,'w8-'+w);expect(p.fout).toEqual([])}});
 
+test('splitsen: een balletje met de vinger verslepen schuift de verdeling mee en zet geen extra punt',async({browser})=>{
+  const p=await kaart(browser,[vlak('Kamp',0,0,200,200)]),h2=p.locator('#pn h2'),bal=p.locator('.bal');await tikOp(p,'Kamp');await wkk(p);await p.locator('#pn [data-a="sp"]').click();await lijn(p,[50,-10],[50,210]);await expect(h2).toHaveText(/^(3|2,9\d|3,0\d) \+ /);await expect(bal).toHaveCount(2);
+  const c=await p.context().newCDPSession(p),raak=(type,x,y)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]}),z=await p.evaluate(k=>JSON.parse(localStorage.getItem(k+'k')),KEY);
+  const sleep=async(i,dx)=>{const b=await bal.nth(i).boundingBox(),x=b.x+b.width/2+8,y=b.y+b.height/2+5;await raak('touchStart',x,y);for(let k=1;k<=6;k++)await raak('touchMove',x+dx*k/6,y);if(i)await expect(h2).toHaveText(/^(2|1,9\d|2,0\d) \+ /);await raak('touchEnd');const e=await bal.nth(i).boundingBox();expect(Math.abs(e.x-b.x-dx)).toBeLessThan(3)};
+  const m50=50*256*2**z[2]/360/68500;await sleep(0,m50);await expect(h2).toHaveText(/^2,5\d? \+ |^2,4\d \+ /);await sleep(1,m50);await foto(p,'b1');
+  await expect(bal).toHaveCount(2);expect(await p.evaluate(k=>JSON.parse(localStorage.getItem(k+'k')),KEY)).toEqual(z);
+  await p.waitForTimeout(400);await p.locator('[data-a="spok"]').click();await expect(bal).toHaveCount(0);for(const x of await percL(p)){expect(x.ha).toBeCloseTo(2,1);expect(opp(x.g)).toBeCloseTo(x.ha,1)}expect(p.fout).toEqual([])});
+
 test('delen zonder plaatje: dan staat alles in de tekst; een perceel zonder grens komt wel in de tabel',async({browser})=>{
   const los={id:'Los',k:'perc',t:'Los',ha:2,n:'Achter het bos',u:5},p=await kaart(browser,[vlak('Noord',0,0,200,200),los]);await metDelen(p);
   /* onthoudt wat er in het plaatje geschreven wordt */await p.addInitScript(()=>{window.tekst=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){tekst.push(String(t));return f.call(this,t,...a)}});await p.reload();await expect(p.locator('.leaflet-tooltip')).toHaveCount(1);const k=p.locator('#dlg button[data-a="pdeel"]'),lang='Woorden over het werk '.repeat(20).trim();
