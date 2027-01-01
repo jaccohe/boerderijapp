@@ -99,3 +99,12 @@ body:has(#pn:not([hidden])) #toast{bottom:auto;top:120px}
 
 /* breed scherm: de tekening wordt daar te ver afgesneden, dan alleen de titel */
 @media(min-width:600px){.hero.laag{background:none}.hero.laag svg{display:none}.hero.laag div{position:static;max-width:900px;margin:auto;padding:20px 16px 0;color:var(--ink)}.hero.laag h1{font-size:34px}.hero.laag button{background:var(--soft);color:var(--ink)}}
+
+/* pc: breder scherm, details ernaast */
+@media(hover:hover){button:not(:disabled):hover,a.kn:hover{filter:brightness(.95)}.it:hover{background:color-mix(in srgb,var(--soft) 45%,transparent)}}
+dialog.zij{position:fixed;left:auto;right:0;bottom:0;margin:0;width:440px;height:auto;max-height:none;border-radius:0;border-left:1.5px solid var(--line);overflow:auto;z-index:5}
+@media(min-width:1100px){.mzij main{margin-right:440px}.mzij #pn{display:none}.hero.laag div{max-width:1280px}
+.w.br2,.w.tlw{max-width:1280px;column-gap:48px}.w.br2{grid-template-columns:repeat(auto-fit,minmax(380px,1fr));align-items:start}.br2>:not(section){grid-column:1/-1}
+.w.tlw{grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:start}.tlw>*{grid-column:1/-1}.tlw>section:nth-of-type(1){grid-column:1;position:sticky;top:20px}.tlw>section:nth-of-type(2){grid-column:2}
+.hero div{left:max(16px,calc(50% - 624px))}nav button{flex-basis:130px}}
+.sleep::after{content:'Laat los om in te lezen';position:fixed;inset:12px;z-index:4000;display:grid;place-items:center;border:4px dashed var(--gr);border-radius:16px;background:color-mix(in srgb,var(--bg) 80%,transparent);font-size:30px;font-weight:700;pointer-events:none}

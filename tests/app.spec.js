@@ -666,3 +666,29 @@ test('vee: beheer laat alle groepen zien, en na verwijderen blijven de dieren st
   await g.first().locator('[data-a="grx"]').click();await expect(g).toHaveCount(1);const k=(await soort(p,'koe')).find(x=>x.nr==='12');expect([k.gr,k.w]).toEqual(['','p1']);
   await p.setViewportSize({width:320,height:568});expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await p.locator('#toast [data-a="undo"]').click();await expect(g).toHaveCount(2);expect(p.fout).toEqual([])});
+
+/* pc: details naast de lijst en de kaart */
+const pc=async(b,l)=>{const c=await b.newContext({viewport:{width:1440,height:860},isMobile:false,hasTouch:false,serviceWorkers:'block'});await c.route('**/percelen/index.json',r=>r.fulfill({status:404}));await rvo(c);if(l)await binnen(c,l);const p=await c.newPage();p.fout=fouten(p);await p.goto('/');return p};
+const laatVallen=(p,naam,tekst)=>p.evaluate(([n,t])=>{const d=new DataTransfer;d.items.add(new File([t],n,{type:'text/csv'}));for(const s of['dragover','drop'])document.body.dispatchEvent(new DragEvent(s,{dataTransfer:d,bubbles:true,cancelable:true}))},[naam,tekst]);
+test('pc: dier naast de lijst, pijltjes, Esc, en na wijzigen staat het er weer',async({browser})=>{
+  const p=await pc(browser,[{id:'inst',k:'inst',mod:{vee:1,akker:1},u:1},koe(12),koe(48)]),d=p.locator('#dlg');await expect(p.locator('#n button')).toHaveText(['Vandaag','Vee','Land','Voer','Teelt','Rekenen','Instellingen']);
+  await p.locator('#n [data-t="vee"]').click();await p.locator('[data-a="vv"][data-v="d"]').click();await p.locator('#kl button').first().click();await expect(d).toHaveClass('zij');await expect(d.locator('h2')).toContainText('12');
+  /* de lijst blijft bruikbaar en valt er niet onder */
+  const m=await p.locator('main').boundingBox(),z=await d.boundingBox();expect(m.x+m.width).toBeLessThanOrEqual(z.x+1);await p.keyboard.press('ArrowDown');await expect(d.locator('h2')).toContainText('48');await p.locator('#kl button').first().click();await expect(d.locator('h2')).toContainText('12');
+  await d.locator('[data-a="edit"]').click();await expect(d).not.toHaveClass(/zij/);await p.fill('#f-nm','Bertha');await p.locator('#ff button.p').click();await expect(d).toHaveClass('zij');await expect(d.locator('h2')).toContainText('Bertha');
+  /* ongedaan maken werkt ook door in wat ernaast staat */
+  await p.locator('#toast button').click();await expect(d.locator('h2')).not.toContainText('Bertha');
+  await p.keyboard.press('Escape');await expect(d).toBeHidden();await expect(p.locator('body')).not.toHaveClass(/mzij/);await p.keyboard.press('/');await expect(p.locator('#q')).toBeFocused();
+  await p.locator('#kl button').first().click();await p.locator('#n [data-t="voer"]').click();await expect(d).toBeHidden();
+  /* een smal venster werkt weer als de telefoon */
+  await p.setViewportSize({width:800,height:860});await expect(p.locator('#n button')).toHaveCount(5);expect(p.fout).toEqual([])});
+test('pc: aangetikt land staat naast de kaart',async({browser})=>{
+  const p=await pc(browser,[{id:'inst',k:'inst',mod:{akker:1},u:1},vlak('Kamp',0,0,200,200),vlak('Hoek',260,0,200,200)]),d=p.locator('#dlg');await p.goto('/#land');await expect(p.locator('.leaflet-tooltip').first()).toBeVisible();await p.waitForTimeout(500);
+  await tikOp(p,'Kamp');await expect(d).toHaveClass('zij');await expect(d.locator('h2')).toHaveText('Kamp');await expect(p.locator('#pn')).toBeHidden();await tikOp(p,'Hoek');await expect(d.locator('h2')).toHaveText('Hoek');
+  await d.locator('[data-a="dicht"]').click();await expect(d).toBeHidden();await expect(p.locator('#pn')).toBeHidden();
+  await p.locator('.mt [data-a="menu"]').click();await p.locator('[data-a="lijst"]').click();await expect(d).toHaveClass('zij');await d.locator('button',{hasText:'Kamp'}).click();await expect(d.locator('h2')).toHaveText('Kamp');
+  await d.locator('[data-a="sp"]').click();await expect(d).toBeHidden();await expect(p.locator('#pn')).toBeVisible();expect(p.fout).toEqual([])});
+test('pc: bestand in het scherm slepen',async({browser})=>{
+  const p=await pc(browser,[{id:'inst',k:'inst',mod:{vee:1},u:1}]),d=p.locator('#dlg');await p.locator('#n [data-t="vee"]').click();await laatVallen(p,'vee.csv','Koenummer;Naam\n12;Bertha\n48;Klaske');await expect(d.locator('h2')).toContainText('2 dieren gevonden');await p.locator('#dlg [data-a="dicht"]').first().click();
+  await p.locator('#n [data-t="vandaag"]').click();await laatVallen(p,'vee.csv','Koenummer;Naam\n12;Bertha\n48;Klaske');await expect(d.locator('h2')).toHaveText('Wat is dit?');await d.locator('[data-k="koe"]').click();await expect(d.locator('h2')).toContainText('2 dieren gevonden');expect(p.fout).toEqual([]);
+  const g=await pc(browser);await laatVallen(g,'vee.csv','x');await expect(g.locator('#toast')).toContainText('Log eerst in');expect(g.fout).toEqual([])});
