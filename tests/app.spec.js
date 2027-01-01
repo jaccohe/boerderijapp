@@ -17,7 +17,7 @@ test('zonder account: voorbeeld en alle tabs werken',async({browser})=>{
   const p=await nieuw(browser);await expect(p.locator('h1')).toHaveText('Boerderijapp');await expect(p.getByText('Inloggen met Google')).toHaveCount(1);
   await expect(p.locator('#n button')).toHaveText(['Begin','Kaart']);for(const t of['vee','voer','werk','teelt','rekenen']){await p.evaluate(t=>{location.hash=t},t);await expect(p.locator('h1')).toHaveText('Boerderijapp')}await p.locator('[data-a="demo1"]').click();
   for(const[t,h]of[['vandaag',null],['vee','Vee'],['voer','Voer'],['teelt','Teelt'],['rekenen','Rekenen']]){await p.evaluate(t=>{location.hash=t},t);if(h)await expect(p.locator('main h1').first()).toHaveText(h);await expect(p.locator('#n [data-t="werk"]')).toHaveCount(0);expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)}
-  await p.locator('#n [data-t="vee"]').click();await expect(p.locator('#vb')).toContainText('niets wordt bewaard');await expect(p.locator('#vb [data-a="login"]')).toBeVisible();await zetKoe(p,777);expect(await p.evaluate(k=>[localStorage.getItem(k),localStorage.getItem(k+'c')],KEY)).toEqual([null,null]);
+  await p.locator('#n [data-t="vee"]').click();await expect(p.locator('#vb')).toContainText('niets wordt bewaard');await expect(p.locator('#vb [data-a="login"]')).toBeVisible();await expect(p.locator('main')).toContainText('Lange stuk');await p.locator('[data-a="vv"][data-v="d"]').click();await zetKoe(p,777);expect(await p.evaluate(k=>[localStorage.getItem(k),localStorage.getItem(k+'c')],KEY)).toEqual([null,null]);
   await p.locator('#n [data-t="land"]').click();await expect(p.locator('.leaflet-container')).toBeVisible();await foto(p,'v1');
   await p.locator('#vb [data-a="demo0"]').click();await expect(p.locator('#n button')).toHaveText(['Begin','Kaart']);await expect(p.locator('#vb')).toBeHidden();await p.locator('#n [data-t="vandaag"]').click();await foto(p,'v2');expect(p.fout).toEqual([])});
 
@@ -416,3 +416,31 @@ test('land afvinken bij een gedeelde link zonder opdracht: blijft op het toestel
   await k.first().click();await expect(k).toHaveText(['✓ Klaar','Klaar']);await expect(q.locator('main')).toContainText('1 van 2 stukken land klaar');await expect(q.locator('.leaflet-tooltip',{hasText:'✓ Noord'})).toHaveCount(1);expect(new URL(await wa.getAttribute('href')).searchParams.get('text')).toBe('Land: 1 van 2 stukken land klaar\n- Noord');await foto(q,'v9');
   await q.reload();await expect(k).toHaveText(['✓ Klaar','Klaar']);await tikOp(q,'Zuid');await q.locator('#pn [data-a="oaf"]').click();await expect(q.locator('main')).toContainText('Alles klaar');await k.first().click();await expect(k).toHaveText(['Klaar','✓ Klaar']);
   await q.setViewportSize({width:320,height:568});expect(await past(q)).toBe(true);expect([...p.fout,...q.fout]).toEqual([])});
+
+/* vee in groepen: wie hoort bij elkaar, en waar staan ze */
+const veeD=()=>[{id:'inst',k:'inst',mod:{vee:1},st:[{id:'st2',t:'Stal 2'}],u:1},{...koe(12),mlk:30,sg:'st2'},{...koe(48),mlk:25,sg:'st2'},{...koe(103),dr:'2026-01-01',sg:'st2'},{...koe(301),jv:true},{...koe(302),jv:true},
+  {id:'p1',k:'perc',t:'Lange stuk',ha:2.6,g:{type:'Polygon',coordinates:[[[5.653,53.101],[5.657,53.101],[5.657,53.103],[5.653,53.103],[5.653,53.101]]]},u:1}];
+const veeT=p=>p.locator('#n [data-t="vee"]').click(),soort=async(p,k)=>(await lokaal(p)).filter(x=>x.k===k&&!x.del);
+test('vee: groep maken, dieren kiezen en een plek geven, daarna in twee tikken verplaatsen',async({browser})=>{
+  const p=await nieuw(browser,null,null,veeD());await veeT(p);await expect(p.locator('#kl')).toContainText('301');await p.locator('[data-a="vv"][data-v="g"]').click();await p.locator('.row [data-a="grnw"]').click();
+  await p.fill('#gr-t','Pinken');await p.locator('#grf button.p').click();await expect(p.locator('#dlg h2')).toHaveText('Wie zitten in Pinken?');
+  await p.fill('#gk-q','301, 302, 999');await expect(p.locator('#gk-l')).toContainText('Niet gevonden: 999');await p.locator('[data-a="grka"]').click();await foto(p,'vee-kiezen');await p.locator('#gk-o').click();
+  await expect(p.locator('#dlg h2')).toHaveText('Pinken, waar staan ze?');await p.fill('#gp-t','Jongveestal');await foto(p,'vee-plek');await p.locator('#gpf button').click();
+  await expect(p.locator('main')).toContainText('2 dieren, sinds vandaag');await expect(p.locator('main')).toContainText('3 dieren zonder groep');
+  await p.locator('[data-a="grw"]').click();await p.locator('[data-a="grnaar"][data-w="p1"]').click();await expect(p.locator('main section h2')).toHaveText(['Lange stuk']);
+  await p.locator('#toast [data-a="undo"]').click();await expect(p.locator('main section h2')).toHaveText(['Jongveestal']);
+  /* de naam van een plek die er al is maakt geen tweede */
+  await p.locator('[data-a="grw"]').click();await p.fill('#gp-t','lange STUK');await p.locator('#gpf button').click();await expect(p.locator('main section h2')).toHaveText(['Lange stuk']);expect(await soort(p,'plek')).toHaveLength(1);
+  await p.locator('[data-a="grk"][data-id=""]').click();await p.locator('[data-a="grkt"]',{hasText:'103'}).click();await p.locator('#gk-o').click();await expect(p.locator('main')).toContainText('3 dieren, sinds vandaag');
+  await p.locator('#n [data-t="land"]').click();await p.evaluate(()=>{location.hash='vee'});await p.locator('[data-a="vv"][data-v="d"]').click();await expect(p.locator('#kl .it',{hasText:'301'})).toContainText('Pinken, Lange stuk');
+  const k=(await soort(p,'koe')).find(x=>x.nr==='103');expect([k.sg,k.dr]).toEqual(['st2','2026-01-01']);expect(p.fout).toEqual([])});
+test('vee: vast indelen, geschiedenis, plek of groep verwijderen laat geen losse eindjes',async({browser})=>{
+  const p=await nieuw(browser,null,null,[...veeD(),{id:'sch',k:'groep',t:'Schapen',n:80,w:'pl',wt:'Dijk',d:'2026-01-02',log:[],u:1},{id:'pl',k:'plek',t:'Dijk',u:1}]);await veeT(p);
+  await expect(p.locator('main section')).toContainText('80 dieren, al');await p.locator('[data-a="grw"]').click();await p.locator('[data-a="grnaar"][data-w="S:st2"]').click();expect((await soort(p,'groep'))[0].log).toEqual([{t:'Dijk',d:'2026-01-02',e:await p.evaluate(()=>{const d=new Date;return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})}]);
+  await p.locator('[data-a="grw"]').click();await p.locator('[data-a="grnaar"][data-w="pl"]').click();await p.locator('[data-a="grw"]').click();await p.locator('[data-a="grpl"]').click();await p.locator('[data-a="plx"]').click();await expect(p.locator('main section h2')).toHaveText(['Nog geen plek']);
+  await p.locator('main [data-a="open"][data-id="sch"]').click();await expect(p.locator('#dlg')).toContainText('Waar ze eerder stonden');await p.locator('[data-a="gred"]').click();await p.locator('[data-a="grx"]').click();
+  await p.locator('[data-a="grauto"]').click();await expect(p.locator('main .it b')).toHaveText(['Droge koeien','Jongvee','Melkkoeien']);await p.locator('main [data-a="open"]',{hasText:'Jongvee'}).click();await expect(p.locator('#dlg .tg')).toHaveCount(2);
+  await p.locator('#dlg [data-a="gred"]').click();await p.locator('[data-a="grx"]').click();expect((await soort(p,'koe')).filter(x=>x.gr)).toHaveLength(3);expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(p.fout).toEqual([])});
+test('vee: op de kaart staat bij het perceel welke groep er loopt',async({browser})=>{
+  const p=await nieuw(browser,null,null,[...veeD(),{id:'sch',k:'groep',t:'Schapen',n:80,w:'p1',wt:'Lange stuk',d:'2026-01-02',log:[],u:1}]);await p.evaluate(()=>{location.hash='land'});await p.locator('[data-a="menu"]').click();await p.locator('[data-a="lijst"]').click();await p.locator('#dlg [data-a="open"][data-id="p1"]').click();
+  await expect(p.locator('#pn')).toContainText('Vee: Schapen, 80 dieren, al');expect(p.fout).toEqual([])});
