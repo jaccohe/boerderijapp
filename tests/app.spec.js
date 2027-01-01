@@ -699,3 +699,36 @@ test('voorbeeld: veel dieren in groepen op verschillende locaties, met een gevul
   for(const v of await p.locator('[data-a="vv"]').evaluateAll(a=>a.map(x=>x.dataset.v))){await p.locator(`[data-a="vv"][data-v="${v}"]`).click();await foto(p,'vb-'+v)}
   await p.locator('#n [data-t="voer"]').click();await p.locator('[data-a="vsel"][data-v="curve"]').click();await foto(p,'vb-brok');
   expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(p.fout).toEqual([])});
+
+/* een grijs plaatje zoals Planetary Computer het geeft; f(x van 0 tot 1) is de waarde van -0,2 tot 1 */
+const grijs=(w,h,f)=>{const z=require('zlib'),T=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^n>>>1:n>>>1;return n>>>0}),crc=b=>{let c=~0>>>0;for(const x of b)c=(T[(c^x)&255]^c>>>8)>>>0;return~c>>>0},st=(t,d)=>{const b=Buffer.concat([Buffer.from(t),d]),l=Buffer.alloc(4),e=Buffer.alloc(4);l.writeUInt32BE(d.length);e.writeUInt32BE(crc(b));return Buffer.concat([l,b,e])},k=Buffer.alloc(13);k.writeUInt32BE(w);k.writeUInt32BE(h,4);k[8]=8;
+  const r=Buffer.alloc((w+1)*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)r[y*(w+1)+1+x]=Math.round((f(x/w)+.2)/1.2*255);return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),st('IHDR',k),st('IDAT',z.deflateSync(r)),st('IEND',Buffer.alloc(0))])};
+test('gras vergelijken: percelen op volgorde uit het satellietbeeld, zonder kilo\'s',async({browser})=>{
+  const dag=n=>new Date(Date.now()-n*864e5).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'}),id=n=>'S2A_MSIL2A_'+dag(n).replace(/-/g,'')+'T105051_R051_T31UGT_x',vraag=[];
+  const l=[vlak('Links',0,0,300,300,{gew:'Grasland, blijvend'}),vlak('Rechts',700,0,300,300,{gew:'Grasland, blijvend',gh:12,ghd:dag(2)}),vlak('Mais',400,0,200,200,{gew:'Maïs, snij-'})],p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},u:1},...l]);await rvo(p.context());
+  let stuk=true,ls=false,landsat=0;await p.context().route('https://planetarycomputer.microsoft.com/**',r=>{const u=new URL(r.request().url()),h={'access-control-allow-origin':'*'};if(stuk)return r.fulfill({status:500,headers:h});
+    if(u.pathname.includes('/search'))return r.fulfill({headers:h,json:{features:[2,4,12].map(n=>({id:id(n),properties:{'eo:cloud_cover':5}})).concat(ls?[{id:'HLS.L30.T31UGT.x.v2.0',properties:{datetime:dag(1)+'T10:30:00Z','eo:cloud_cover':5}}]:[])}});
+    if(u.searchParams.get('collection')==='hls2-l30'){landsat++;const[w,h2]=/(\d+)x(\d+)\.png/.exec(u.pathname).slice(1).map(Number);return r.fulfill({headers:h,contentType:'image/png',body:grijs(w,h2,x=>x<.5?.31:.5)})}
+    vraag.push(u.searchParams.get('expression'));const it=u.searchParams.get('item'),[w,hh]=/(\d+)x(\d+)\.png/.exec(u.pathname).slice(1).map(Number);
+    /* nieuwste beeld is bewolkt; daarna staat er rechts meer dan links, en rechts is gegroeid */
+    r.fulfill({headers:h,contentType:'image/png',body:grijs(w,hh,x=>it===id(2)?-.2:it===id(4)?(x<.5?.3:.5):(x<.5?.4:.35))})});
+  await p.locator('#n [data-t="land"]').click();const open=async()=>{await p.locator('.mt [data-a="menu"]').click();await p.locator('.mn').getByText('Gras vergelijken').click()};
+  await open();await expect(p.locator('#gv')).toContainText('lukt nu niet');stuk=false;await p.locator('#gv [data-a="gras"]').click();
+  const r=p.locator('#gv .it');await expect(r.locator('b')).toHaveText(['Rechts','Links']);await expect(p.locator('#gv')).toContainText('4 dagen geleden');
+  await expect(r.nth(0)).toContainText('veel gras');await expect(r.nth(0)).toContainText('groeit het hardst, meer dan op');await expect(r.nth(0)).toContainText('gemeten 12 cm');await expect(r.nth(1)).toContainText('weinig gras');await expect(r.nth(1)).toContainText('minder dan op');await expect(p.locator('#gv')).not.toContainText('kg');
+  expect(vraag.every(x=>x.includes('1.5*(B04-1000)'))).toBe(true);await foto(p,'gras-vergelijken');
+  /* een nieuwer beeld van Landsat gaat voor */
+  expect(landsat).toBe(0);ls=true;await p.locator('dialog [data-a="dicht"]').first().click();await open();await expect(p.locator('#gv')).toContainText('1 dag geleden');await expect(r.locator('b')).toHaveText(['Rechts','Links']);expect(landsat).toBe(1);
+  await r.nth(0).locator('button').click();await expect(p.locator('dialog h2, #zij h2').filter({hasText:'Rechts'}).first()).toBeVisible();expect(p.fout).toEqual([])});
+test('gras vergelijken werkt in het voorbeeld',async({browser})=>{
+  const p=await nieuw(browser);await p.locator('[data-a="demo1"]').click();await p.locator('#n [data-t="land"]').click();await p.locator('.mt [data-a="menu"]').click();await p.locator('.mn').getByText('Gras vergelijken').click();
+  await expect(p.locator('#gv .it')).toHaveCount(2);await expect(p.getByText('verzonnen metingen')).toBeVisible();await foto(p,'gras-voorbeeld');expect(p.fout).toEqual([])});
+test('weiden: gras vergelijken zegt op welk weideperceel het meeste gras staat',async({browser})=>{
+  const dag=n=>new Date(Date.now()-n*864e5).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'}),l=['Een','Twee','Drie','Vier'].map((n,i)=>vlak(n,i*400,0,300,300,{gew:'Grasland, blijvend'}));
+  /* ze lopen sinds 2 dagen op Twee, met 3 dagen per perceel: Een is na het beeld nog beweid, Drie is de volgende en op Vier staat meer */
+  const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},u:1},...l,{id:'g',k:'groep',t:'Koeien',n:60,w:'Een',d:dag(5),wm:{t:'om',w:['Een','Twee','Drie','Vier'],m:[],n:3,s:dag(5),l:''},u:5}]);
+  await p.context().route('https://planetarycomputer.microsoft.com/**',r=>{const u=new URL(r.request().url()),h={'access-control-allow-origin':'*'};if(u.pathname.includes('/search'))return r.fulfill({headers:h,json:{features:[4,12].map(n=>({id:'S2A_MSIL2A_'+dag(n).replace(/-/g,'')+'T105051_R051_T31UGT_x',properties:{'eo:cloud_cover':5}}))}});
+    const[w,hh]=/(\d+)x(\d+)\.png/.exec(u.pathname).slice(1).map(Number);r.fulfill({headers:h,contentType:'image/png',body:grijs(w,hh,x=>[.55,.3,.35,.48][Math.min(3,Math.floor((x*(w+0)-16)/((w-32)/3.75)))]??.3)})});
+  await p.evaluate(()=>{location.hash='vee'});await p.locator('[data-a="we"][data-id="g"]').first().click();await p.locator('[data-a="gras"]').click();
+  const r=p.locator('#gv .it');await expect(r.locator('b')).toHaveText(['Een','Vier','Drie','Twee']);await expect(r.nth(0)).toContainText('na dit beeld nog beweid');await expect(r.nth(3)).toContainText('hier lopen ze nu');
+  await expect(p.locator('#gv')).toContainText('hierna naar Drie, maar op Vier staat meer gras');await foto(p,'gras-weiden');await p.getByText('Terug naar weiden').click();await expect(p.locator('dialog h2, #zij h2').first()).toContainText('Koeien');expect(p.fout).toEqual([])});
