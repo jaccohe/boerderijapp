@@ -95,3 +95,6 @@ body:has(#pn:not([hidden])) #toast{bottom:auto;top:120px}
 
 /* locatie met dieren: tik op de naam om te kijken */
 .lc h3{font-size:21px;line-height:1.2}.lc h3 button{background:none;padding:0;font-weight:600;text-align:left}
+
+/* breed scherm: de tekening wordt daar te ver afgesneden, dan alleen de titel */
+@media(min-width:600px){.hero.laag{background:none}.hero.laag svg{display:none}.hero.laag div{position:static;max-width:900px;margin:auto;padding:20px 16px 0;color:var(--ink)}.hero.laag h1{font-size:34px}.hero.laag button{background:var(--soft);color:var(--ink)}}
