@@ -32,7 +32,8 @@ nav button[aria-current=page]{background:#fff;color:#1d4a26;font-weight:700}
 .hero svg{display:block;width:100%;height:clamp(230px,38vh,340px)}
 .hero div{position:absolute;left:max(16px,calc(50% - 434px));top:16px;color:#14301f;max-width:62%}
 .hero p{font-weight:500;margin-top:4px}
-.hero button{position:absolute;right:12px;top:12px;background:#ffffffd9;color:#14301f}
+.hero span{position:absolute;right:12px;top:12px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:60%}@media(max-width:379px){.hero.laag span{max-width:40%}}.hero button{background:#ffffffd9;color:#14301f}
+.hero.laag svg{height:120px}.hero.laag h1{font-size:25px}@media(max-width:759px){.hero.laag div{max-width:42%}.hero.laag button{padding:6px 11px;font-size:16px}}
 @media(max-width:759px){.hero h1{font-size:29px}.hero .cow{transform:translate(520px,244px) scale(.92)}}
 .warn{background:var(--brick);color:#fff;padding:14px max(16px,calc(50% - 434px))}
 .warn button{background:none;color:#fff;text-align:left;width:100%;padding:6px 0;display:flex;gap:10px;align-items:center;font-weight:500}
@@ -91,3 +92,19 @@ body:has(#pn:not([hidden])) #toast{bottom:auto;top:120px}
 .nk{display:flex;justify-content:space-between;align-items:center;gap:10px}.nk b{font-weight:600}.nu{margin:0;padding-left:20px;display:grid;gap:6px}details .nu+p{padding:8px 0}
 /* pdf in de app */
 #pdfv{overflow-x:auto;display:grid;gap:10px;justify-items:start}#pdfv canvas{display:block;width:100%;aspect-ratio:595/842;background:#fff;border:1px solid var(--line);cursor:zoom-in}#pdfv.groot canvas{width:220%;cursor:zoom-out}dialog:has(#pdfv){width:min(760px,calc(100vw - 12px));padding:12px;max-height:96%}
+
+.lc h3{font-size:21px;line-height:1.2}
+/* beheer */
+.bk{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.bk button{padding:6px 11px;font-size:16px}@media(max-width:379px){.bk{max-width:110px}}
+
+/* breed scherm: de tekening wordt daar te ver afgesneden, dan alleen de titel */
+@media(min-width:600px){.hero.laag{background:none}.hero.laag svg{display:none}.hero.laag div{position:static;max-width:900px;margin:auto;padding:20px 16px 0;color:var(--ink)}.hero.laag h1{font-size:34px}.hero.laag button{background:var(--soft);color:var(--ink)}}
+
+/* pc: breder scherm, details ernaast */
+@media(hover:hover){button:not(:disabled):hover,a.kn:hover{filter:brightness(.95)}.it:hover{background:color-mix(in srgb,var(--soft) 45%,transparent)}}
+dialog.zij{position:fixed;left:auto;right:0;bottom:0;margin:0;width:440px;height:auto;max-height:none;border-radius:0;border-left:1.5px solid var(--line);overflow:auto;z-index:5}
+@media(min-width:1100px){.mzij main{margin-right:440px}.mzij #pn{display:none}.hero.laag div{max-width:1280px}
+.w.br2,.w.tlw{max-width:1280px;column-gap:48px}.w.br2{grid-template-columns:repeat(auto-fit,minmax(380px,1fr));align-items:start}.br2>:not(section){grid-column:1/-1}
+.w.tlw{grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:start}.tlw>*{grid-column:1/-1}.tlw>section:nth-of-type(1){grid-column:1;position:sticky;top:20px}.tlw>section:nth-of-type(2){grid-column:2}
+.hero div{left:max(16px,calc(50% - 624px))}nav button{flex-basis:130px}}
+.sleep::after{content:'Laat los om in te lezen';position:fixed;inset:12px;z-index:4000;display:grid;place-items:center;border:4px dashed var(--gr);border-radius:16px;background:color-mix(in srgb,var(--bg) 80%,transparent);font-size:30px;font-weight:700;pointer-events:none}
