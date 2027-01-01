@@ -15,11 +15,11 @@ const inst=p=>p.locator('#n [data-t="vandaag"]').click().then(()=>p.locator('[da
 
 test('zonder account: voorbeeld en alle tabs werken',async({browser})=>{
   const p=await nieuw(browser);await expect(p.locator('h1')).toHaveText('Boerderijapp');await expect(p.getByText('Inloggen met Google')).toHaveCount(1);
-  await expect(p.locator('#n button')).toHaveText(['Begin','Kaart']);for(const t of['vee','voer','werk','teelt','rekenen']){await p.evaluate(t=>{location.hash=t},t);await expect(p.locator('h1')).toHaveText('Boerderijapp')}await p.locator('[data-a="demo1"]').click();
+  await expect(p.locator('#n button')).toHaveText(['Begin','Kaart','Rekenen']);for(const t of['vee','voer','werk','teelt']){await p.evaluate(t=>{location.hash=t},t);await expect(p.locator('h1')).toHaveText('Boerderijapp')}await p.locator('[data-a="demo1"]').click();
   for(const[t,h]of[['vandaag',null],['vee','Vee'],['voer','Voer'],['teelt','Teelt'],['rekenen','Rekenen']]){await p.evaluate(t=>{location.hash=t},t);if(h)await expect(p.locator('main h1').first()).toHaveText(h);await expect(p.locator('#n [data-t="werk"]')).toHaveCount(0);expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)}
   await p.locator('#n [data-t="vee"]').click();await expect(p.locator('#vb')).toContainText('niets wordt bewaard');await expect(p.locator('#vb [data-a="login"]')).toBeVisible();await expect(p.locator('main')).toContainText('Lange stuk');await p.locator('[data-a="vv"][data-v="d"]').click();await zetKoe(p,777);expect(await p.evaluate(k=>[localStorage.getItem(k),localStorage.getItem(k+'c')],KEY)).toEqual([null,null]);
   await p.locator('#n [data-t="land"]').click();await expect(p.locator('.leaflet-container')).toBeVisible();await foto(p,'v1');
-  await p.locator('#vb [data-a="demo0"]').click();await expect(p.locator('#n button')).toHaveText(['Begin','Kaart']);await expect(p.locator('#vb')).toBeHidden();await p.locator('#n [data-t="vandaag"]').click();await foto(p,'v2');expect(p.fout).toEqual([])});
+  await p.locator('#vb [data-a="demo0"]').click();await expect(p.locator('#n button')).toHaveText(['Begin','Kaart','Rekenen']);await expect(p.locator('#vb')).toBeHidden();await p.locator('#n [data-t="vandaag"]').click();await foto(p,'v2');expect(p.fout).toEqual([])});
 
 test('installeren en zonder internet openen',async({browser})=>{
   const c=await browser.newContext(),p=await c.newPage(),f=fouten(p);await p.goto('/');await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(()=>navigator.serviceWorker.controller);
@@ -72,7 +72,7 @@ test('uitgelogd door Google: gegevens blijven, en uitloggen wist het toestel',as
   await a.getByRole('button',{name:'Inloggen met Google'}).click();await a.fill('#on-n','Hoeve');await a.locator('#onf button.p').click();await expect(a.locator('#dlg')).toBeHidden();
   G.uit=true;await a.evaluate(k=>localStorage.removeItem(k+'tok'),KEY);await a.reload();await expect(a.getByText('Je bent uitgelogd')).toBeVisible();expect((await lokaal(a)).length).toBe(2);
   G.uit=false;await a.getByRole('button',{name:'Inloggen met Google'}).click();await expect(a.getByText('Je bent uitgelogd')).toHaveCount(0);
-  await inst(a);await a.locator('[data-a="uitlog"]').click();await expect(a.getByText('Je eigen account')).toBeVisible();expect(await a.evaluate(()=>localStorage.length)).toBe(0);expect(Object.keys(online(Object.values(G.F)[0])).length).toBe(2)});
+  await inst(a);await a.locator('[data-a="uitlog"]').click();await expect(a.getByText('Je eigen bedrijf bewaren')).toBeVisible();expect(await a.evaluate(()=>localStorage.length)).toBe(0);expect(Object.keys(online(Object.values(G.F)[0])).length).toBe(2)});
 
 test('vreemde inlogterugkeer wordt geweigerd',async({browser})=>{
   const p=await nieuw(browser,maak(),'x');await p.goto('/?login=ok#k=vals&s=gestolen');await expect(p.locator('#toast')).toContainText('niet gelukt');expect(await p.evaluate(k=>localStorage.getItem(k+'ses'),KEY)).toBeNull()});
@@ -166,13 +166,13 @@ test('bezoeker: opdracht delen, en de loonwerker ziet hem zonder account',async(
   const u=await p.locator('#dlg a',{hasText:'Bekijk als loonwerker'}).getAttribute('href');expect(new URL(await p.locator('#dl-w').getAttribute('href')).searchParams.get('text')).toBe(u);expect(await lokaal(p)).toEqual([]);
   const G=maak(),c=await browser.newContext({serviceWorkers:'block'});await G.zet(c,'piet@test.nl');await rvo(c,buren);const q=await c.newPage();q.fout=fouten(q);await q.goto(u);await expect(q.locator('.leaflet-tooltip')).toHaveCount(1);
   await expect(q.locator('main h1')).toHaveText('Maaien');await expect(q.locator('main')).toContainText('Let op de sloot');await expect(q.locator('main section')).toContainText('8 ha');await expect(q.locator('#wt-u')).toBeHidden();await q.locator('#wt summary').click();await q.fill('#wt-u','4');await expect(q.locator('#wts')).toHaveText('± 2 uur');await foto(q,'g6');
-  await expect(q.locator('[data-a="obew"]')).toHaveCount(0);await q.locator('[data-a="naark"]').click();await expect(q.locator('#n button')).toHaveText(['Begin','Kaart']);expect([...p.fout,...q.fout]).toEqual([])});
+  await expect(q.locator('[data-a="obew"]')).toHaveCount(0);await q.locator('[data-a="naark"]').click();await expect(q.locator('#n button')).toHaveText(['Begin','Kaart','Rekenen']);expect([...p.fout,...q.fout]).toEqual([])});
 
 test('aangetikte percelen gaan na het inloggen mee, zonder dubbele',async({browser})=>{
   const G=maak(),p=await bezoek(browser,buren,G);const kies=async()=>{await wkk(p);await tikM(p,100,100);await tikM(p,100,300);await p.locator('[data-a="gsam"]').click();await p.locator('.mt [data-a="menu"]').click();await p.locator('.mn [data-a="login"]').click()};
-  await kies();await p.fill('#on-n','Hoeve');await p.locator('#onf button.p').click();await expect(p.locator('#dlg h2')).toHaveText('Je percelen bewaren?');await p.locator('[data-a="gbew"]').click();
+  await kies();await p.fill('#on-n','Hoeve');await p.locator('#onf button.p').click();await expect(p.locator('#dlg h2')).toHaveText('Bewaren wat je al had?');await p.locator('[data-a="gbew"]').click();
   const l=()=>Object.values(online(Object.values(G.F)[0]));await expect.poll(()=>l().filter(x=>x.k==='perc').length).toBe(2);expect(l().filter(x=>x.k==='land').length).toBe(1);
-  await p.locator('[data-a="inst"]').click();await p.locator('[data-a="uitlog"]').click();await expect(p.getByText('Je eigen account')).toBeVisible();
+  await p.locator('[data-a="inst"]').click();await p.locator('[data-a="uitlog"]').click();await expect(p.getByText('Je eigen bedrijf bewaren')).toBeVisible();
   await p.evaluate(k=>localStorage.setItem(k+'k','[52.1018,5.5015,16]'),KEY);const klaar=p.waitForResponse(/gewaspercelen/);await p.goto('/?x#land');await klaar;await p.waitForTimeout(500);
   await kies();await p.locator('[data-a="gbew"]').click();await expect(p.locator('#toast')).toContainText('had je al');expect((await lokaal(p)).filter(x=>x.k==='perc'&&!x.del).length).toBe(2);expect(p.fout).toEqual([])});
 
@@ -738,3 +738,27 @@ test('mijn boerderij: vanuit Instellingen, met locaties en de plek op de kaart, 
   await boer(p);await p.locator('[data-a="erf"]').click();await expect(p.locator('#pn')).toContainText('Tik op de kaart');expect(p.fout).toEqual([]);
   const a=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{akker:1},u:1}]);await boer(a);await expect(a.locator('main h2')).toHaveText(['Plek op de kaart']);
   const g=await nieuw(browser);await g.evaluate(()=>{location.hash='boerderij'});await expect(g.locator('h1')).toHaveText('Boerderijapp')});
+
+/* wat rekent of iets laat zien werkt zonder inloggen */
+test('bezoeker: alle rekenhulpen werken zonder inloggen en houden hun invoer, ook na het inloggen',async({browser})=>{
+  const G=maak(),p=await nieuw(browser,G,'jan@test.nl');await foto(p,'z1');await p.locator('main [data-t="rekenen"]').click();await expect(p.locator('main h1')).toHaveText('Rekenen');await foto(p,'z2');
+  const ids=await p.locator('#cl [data-c]').evaluateAll(l=>l.map(x=>x.dataset.c));expect(ids.length).toBeGreaterThan(18);expect(ids).toContain('pot');
+  for(const i of ids){await p.evaluate(i=>{location.hash='reken-'+i},i);await expect(p.locator('#out b').first()).toBeVisible();await expect(p.locator('main [data-a="login"]')).toHaveCount(0)}
+  await p.evaluate(()=>{location.hash='reken-mest'});await p.fill('#c-mest-ha','11');await expect(p.locator('#out')).toContainText('275 m³');await p.reload();await expect(p.locator('#c-mest-ha')).toHaveValue('11');
+  await p.evaluate(()=>{location.hash='reken-bult'});await p.fill('#b-ha','9');await p.selectOption('#b-si','+');await p.fill('#f-t','Plaat 1');for(const[k,v]of[['l','30'],['b','8'],['h','2']])await p.fill('#f-'+k,v);await p.locator('#ff button.p').click();await expect(p.locator('#toast')).toContainText('log in om hem te bewaren');await expect(p.locator('#b-si')).toContainText('Plaat 1');await foto(p,'z3');
+  expect(await lokaal(p)).toEqual([]);expect(await p.evaluate(k=>localStorage.getItem(k+'c'),KEY)).toBeNull();
+  await p.locator('#n [data-t="vandaag"]').click();await p.locator('main [data-a="login"]').click();await p.fill('#on-n','Hoeve');await p.locator('#onf button.p').click();await expect(p.locator('#dlg')).toContainText('zonder account 1 silo gemaakt');await p.locator('[data-a="gbew"]').click();
+  await expect.poll(()=>Object.values(online(Object.values(G.F)[0])).some(x=>x.k==='silo'&&x.t==='Plaat 1')).toBe(true);await p.evaluate(()=>{location.hash='reken-bult'});await expect(p.locator('#b-ha')).toHaveValue('9');await expect(p.locator('#b-si')).toContainText('Plaat 1');expect(p.fout).toEqual([])});
+
+test('bezoeker: vanuit een aangetikt perceel rekenen, en pas bij bewaren inloggen',async({browser})=>{
+  const G=maak(),p=await bezoek(browser,buren,G);await tikM(p,100,100);await p.locator('#pn [data-a="pmeer"]').click();await foto(p,'z4');await p.locator('#dlg [data-c="mest"]').click();await expect(p.locator('#c-mest-ha')).toHaveValue('4');
+  await p.evaluate(()=>{location.hash='land'});await p.waitForTimeout(600);if(!await p.locator('#pn [data-a="pmeer"]').count())await tikM(p,100,100);await p.locator('#pn [data-a="pmeer"]').click();await p.locator('#dlg [data-c="bult"]').click();await expect(p.locator('#b-ha')).toHaveValue('4');
+  await p.evaluate(()=>{location.hash='land'});await p.waitForTimeout(600);if(!await p.locator('#pn [data-a="pmeer"]').count())await tikM(p,100,100);await p.locator('#pn [data-a="pmeer"]').click();await p.locator('#dlg [data-a="gmijn"]').click();await p.fill('#on-n','Hoeve');await p.locator('#onf button.p').click();
+  await expect(p.locator('#dlg')).toContainText('zonder account 1 perceel gemaakt');await p.locator('[data-a="gbew"]').click();await expect.poll(()=>Object.values(online(Object.values(G.F)[0])).filter(x=>x.k==='perc').length).toBe(1);expect(p.fout).toEqual([])});
+
+test('bezoeker: een tweede werkkaart laat de eerste heel, en beide gaan mee na het inloggen',async({browser})=>{
+  const G=maak(),p=await bezoek(browser,buren,G),maakK=async(y,s)=>{await wkk(p);await tikM(p,100,y);await expect(p.locator('#pn h2')).toHaveText('4 ha');await p.locator('[data-a="kverder"]').click();await p.selectOption('#o-s',s);await p.locator('#of button.p').click();await expect(p.locator('#dlg')).toContainText('zolang dit tabblad open is');await p.locator('#dlg [data-a="dicht"]').first().click()};
+  await maakK(100,'Maaien');await maakK(300,'Inkuilen');await wkk(p);await expect(p.locator('#pn h2')).toHaveText('Werkkaart maken');await wkk(p);
+  expect(await p.evaluate(k=>JSON.parse(sessionStorage.getItem(k+'gast')).filter(x=>x.k==='perc'&&!x.del).length,KEY)).toBe(2);
+  await p.locator('.mt [data-a="menu"]').click();await p.locator('.mn [data-a="login"]').click();await p.fill('#on-n','Hoeve');await p.locator('#onf button.p').click();await expect(p.locator('#dlg')).toContainText('2 percelen en 2 werkkaarten');await p.locator('[data-a="gbew"]').click();
+  await expect.poll(()=>Object.values(online(Object.values(G.F)[0])).filter(x=>x.k==='opdr').length).toBe(2);expect(p.fout).toEqual([])});
