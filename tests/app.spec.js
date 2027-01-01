@@ -499,3 +499,17 @@ test('weiden: omweiden, standweiden, stripweiden en kurzrasen in hetzelfde scher
   await weKies(p,'st',[],async()=>{await expect(p.locator('#we-n')).toHaveValue('3')});await weDicht(p);await expect(nn).toContainText('over 21 dagen naar Kamp 3');
   await weKies(p,'sw',[]);await weDicht(p);await expect(nn).toContainText('Vandaag strook 1 en 2 van 8 op Kamp 2');await later(p,8);await veeT(p);await expect(nn).toContainText('Vandaag strook 7 en 8 van 8 op Kamp 2, morgen naar Kamp 3');
   await weKies(p,'kz',['w1','w3']);await weDicht(p);await later(p,30);await veeT(p);await expect(nn).toContainText('Op Kamp 2, al 25 dagen');expect(p.fout).toEqual([])});
+test('vee: stallijst per UBN inlezen zet de dieren vanzelf op hun locatie',async({browser})=>{
+  const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},u:1}]),lees=async(n,t)=>{await p.evaluate(()=>{location.hash='vee'});if(await p.locator('[data-a="vv"][data-v="d"]').count())await p.locator('[data-a="vv"][data-v="d"]').click();await p.locator('main [data-a="haal"]').click();await p.setInputFiles('#hf',{name:n,mimeType:'text/csv',buffer:Buffer.from(t)})},kop='Levensnummer;Werknummer;Geboortedatum;Geslacht\n',rij=(...a)=>a.map(n=>`NL 10000${n}5;${n};01-02-2022;V\n`).join('');
+  const neem=()=>p.locator('[data-a="hneem"]').click(),K=async()=>Object.fromEntries((await soort(p,'koe')).map(c=>[c.nr,c])),pl=async()=>Object.fromEntries((await soort(p,'plek')).map(x=>[x.id,x.t]));
+  /* een UBN: geen locatie, want daar heb je niets aan */
+  await lees('stallijst.csv','Stallijst UBN: 1234567\n'+kop+rij(1001,1002,1003));await expect(p.locator('#dlg h2')).toContainText('3 dieren');await expect(p.locator('#h-u')).toHaveCount(0);await neem();expect(await soort(p,'plek')).toEqual([]);expect((await K())[1001].ub).toBe('1234567');
+  /* een tweede UBN: nu krijgen ook de eerste dieren hun plek, en niemand verdwijnt */
+  await lees('stallijst UBN 7654321.csv',kop+rij(2001,2002));await expect(p.locator('#dlg')).toContainText('Zet op locatie: UBN 7654321 (2), UBN 1234567 (3)');await expect(p.locator('#h-w')).toHaveCount(0);await foto(p,'vee-ubn-lijst');await neem();
+  let k=await K(),P=await pl();expect(Object.keys(k)).toHaveLength(5);expect([P[k[1001].w],P[k[2001].w]]).toEqual(['UBN 1234567','UBN 7654321']);
+  /* 1002 is bij RVO overgeschreven: de nieuwe lijst van dat UBN is genoeg */
+  await lees('UBN 7654321.csv',kop+rij(2001,2002,1002));await expect(p.locator('#dlg')).toContainText('Zet op locatie: UBN 7654321 (1)');const id=k[1002].id;await neem();k=await K();expect([P[k[1002].w],k[1002].id]).toEqual(['UBN 7654321',id]);
+  await lees('UBN 1234567.csv',kop+rij(1001,1003));await expect(p.locator('#dlg')).toContainText('0 niet meer op de lijst');await neem();expect(Object.keys(await K())).toHaveLength(5);expect((await soort(p,'vp')).filter(v=>v.dr.some(q=>q[0]===id))).toHaveLength(2);expect(p.fout).toEqual([])});
+test('vee: locatie per dier uit een lijst van het managementprogramma',async({browser})=>{
+  const p=await nieuw(browser,null,null,veeD());await veeT(p);await p.locator('main [data-a="haal"]').click();await p.fill('#h-p','Koenummer;Stal\n12;2\n48;2\n103;Dijkweg');await p.locator('[data-a="hplak"]').click();await expect(p.locator('#dlg')).toContainText('Zet op locatie: Stal 2 (2), Dijkweg (1)');await p.locator('[data-a="hneem"]').click();
+  const k=Object.fromEntries((await soort(p,'koe')).map(c=>[c.nr,c]));expect([k[12].w,k[103].wt,k[301].w]).toEqual(['S:st2','Dijkweg',undefined]);expect(p.fout).toEqual([])});
