@@ -887,3 +887,7 @@ test('torensilo voor brok: telt vanzelf af met de brok van de koeien, meldt op t
   await p.evaluate(()=>{location.hash='voer'});await p.locator('[data-a="vsel"][data-v="curve"]').click();await expect(p.locator('main')).toContainText('20 kg per dag');await foto(p,'to3');
   /* een torensilo is geen plek voor een kuil */
   await p.evaluate(()=>{location.hash='reken-bult'});await expect(p.locator('#b-si option')).toHaveText(['Andere plek','Silo toevoegen']);await p.setViewportSize({width:320,height:568});await boer(p);expect(await past(p)).toBe(true);expect(p.fout).toEqual([])});
+
+test('bezoeker: broksilo uitrekenen zonder inloggen',async({browser})=>{
+  const p=await nieuw(browser);await p.evaluate(()=>{location.hash='reken-brok'});await expect(p.locator('#out')).toContainText('14 dagen');await p.fill('#c-brok-t','8,5');await expect(p.locator('#out')).toContainText('20 dagen');await p.fill('#c-brok-k','0');await expect(p.locator('#out')).toContainText('kan geen 0 zijn');
+  await p.evaluate(()=>{location.hash='reken-bult'});await p.selectOption('#b-si','+');await expect(p.locator('#f-op option')).toHaveCount(2);expect(await lokaal(p)).toEqual([]);expect(p.fout).toEqual([])});
