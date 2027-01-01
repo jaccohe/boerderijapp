@@ -9,7 +9,7 @@ const online=f=>{const m={};for(const r of f.rij.slice(1)){const v=JSON.parse(r.
 const binnen=async(c,l)=>{const G=maak(),id='bestand-vast-0000000000';G.F[id]={id,name:'Boerderijapp – Test',ap:'1',blad:'Gegevens',rij:[['id'],...l.map(x=>[x.id,x.k,x.u,JSON.stringify(x)])],rol:{t:'owner'},open:new Set(['t'])};await G.zet(c,'t');
   await c.addInitScript(([k,id])=>{if(!sessionStorage.in_){sessionStorage.in_=1;localStorage.setItem(k+'ses','"sessie-t"');localStorage.setItem(k+'s',JSON.stringify({id,naam:'Test',rij:2,dag:'',lees:false,uit:{}}))}},[KEY,id]);await zaai(c,l);return G};
 /* G is een nagebootst Google; zonder G en met gegevens is iemand al ingelogd, zonder allebei is het een bezoeker */
-const nieuw=async(b,G,wie,l)=>{const c=await b.newContext({serviceWorkers:'block'});if(G){await G.zet(c,wie);if(l)await zaai(c,l)}else if(l)await binnen(c,l);const p=await c.newPage();p.fout=fouten(p);await p.goto('/');return p};
+const nieuw=async(b,G,wie,l)=>{const c=await b.newContext({serviceWorkers:'block'});await c.route('**/percelen/index.json',r=>r.fulfill({status:404}));if(G){await G.zet(c,wie);if(l)await zaai(c,l)}else if(l)await binnen(c,l);const p=await c.newPage();p.fout=fouten(p);await p.goto('/');return p};
 const zetKoe=(p,nr)=>(async()=>{await p.locator('#n [data-t="vee"]').click();await p.locator('main [data-a="new"][data-k="koe"]').click();await p.fill('#f-nr',String(nr));await p.locator('#ff button.p').click()})();
 const inst=p=>p.locator('#n [data-t="vandaag"]').click().then(()=>p.locator('[data-a="inst"]').click());
 
@@ -131,7 +131,7 @@ test('percelen die in elkaar liggen zitten aan elkaar vast en worden een land zo
   await p.waitForTimeout(400);if(process.env.PLAAT)await p.screenshot({path:process.env.PLAAT+'/heel.png'});expect(p.fout).toEqual([])});
 
 /* zonder account */
-const bezoek=async(b,f,G)=>{const c=await b.newContext({serviceWorkers:'block'});if(G)await G.zet(c,'jan@test.nl');await rvo(c,f);await c.addInitScript(k=>{if(!localStorage.getItem(k+'k'))localStorage.setItem(k+'k','[52.1018,5.5015,16]')},KEY);
+const bezoek=async(b,f,G)=>{const c=await b.newContext({serviceWorkers:'block'});await c.route('**/percelen/index.json',r=>r.fulfill({status:404}));if(G)await G.zet(c,'jan@test.nl');await rvo(c,f);await c.addInitScript(k=>{if(!localStorage.getItem(k+'k'))localStorage.setItem(k+'k','[52.1018,5.5015,16]')},KEY);
   const p=await c.newPage();p.fout=fouten(p);const klaar=p.waitForResponse(/gewaspercelen/);await p.goto('/#land');await klaar;await p.waitForTimeout(500);return p};
 /* tik op een plek in meters vanaf de hoek van vlak(0,0) */
 const tikM=async(p,x,y)=>{await p.waitForTimeout(350);const[la,lo,z]=await p.evaluate(k=>JSON.parse(localStorage.getItem(k+'k')),KEY),b=await p.locator('#map').boundingBox(),W=(o,a)=>[(o+180)/360*256*2**z,(1-Math.asinh(Math.tan(a*Math.PI/180))/Math.PI)/2*256*2**z],m=W(lo,la),q=W(5.5+x/68500,52.1+y/111250);await p.mouse.click(b.x+b.width/2+q[0]-m[0],b.y+b.height/2+q[1]-m[1])};
@@ -272,3 +272,21 @@ test('delen: met veel land past de tekst nog bij het plaatje, met de link erin',
   const p=await kaart(browser,Array.from({length:16},(_,i)=>vlak('Kavel '+i,(i%4)*210,Math.floor(i/4)*210,200,200,{n:'Opmerking nummer '+i+' '+'met wat meer uitleg erbij '.repeat(i%3+1)})));await metDelen(p);await p.reload();await expect(p.locator('.leaflet-tooltip')).toHaveCount(16);
   await knop(p,'deel');const k=p.locator('#dlg button[data-a="pdeel"]');await expect(k).toBeVisible({timeout:20000});await k.click();const g=await p.evaluate(()=>gedeeld);expect(g.t).toContain('16 stukken land');expect(g.t).toContain('#k=');expect(p.fout).toEqual([]);
   if(process.env.PLAAT){await p.locator('#o-img img').first().screenshot({path:process.env.PLAAT+'/s2.png'})}});
+/* voorlopige percelen van het nieuwste jaar, in hetzelfde formaat als gereedschap/percelen.py maakt */
+const vakjes=async(c,jaar,f)=>{const n=4096,Q={},b=q=>{const u=[],v=k=>{while(k>127){u.push(k%128+128);k=Math.floor(k/128)}u.push(k)},z=k=>v(k<0?-2*k-1:2*k),t=s=>{const e=Buffer.from(s);v(e.length);u.push(...e)};const[X,Y]=q.k;v(2);for(const[g,k]of[['Aardappelen, poot-','Bouwland'],['Snijmaïs','Bouwland']]){t(g);v(300);t(k)}v(q.f.length);
+    let x=Math.round((X/n*360-180)*1e6),y=Math.round(Math.atan(Math.sinh(Math.PI*(1-2*Y/n)))*180/Math.PI*1e6);const x0=x,y0=y;for(const[i,o]of q.f){x=x0;y=y0;v(200+i);v(1);v(o.g.coordinates.length);for(const r of o.g.coordinates){v(r.length-1);for(const w of r.slice(0,-1)){const[a,e]=w.map(m=>Math.round(m*1e6));z(a-x);z(e-y);x=a;y=e}}}return Buffer.from(u)};
+  f.forEach((o,i)=>{const P=o.g.coordinates[0],X=P.map(p=>Math.floor((p[0]+180)/360*n)),Y=P.map(p=>Math.floor((1-Math.asinh(Math.tan(p[1]*Math.PI/180))/Math.PI)/2*n));for(let x=Math.min(...X);x<=Math.max(...X);x++)for(let y=Math.min(...Y);y<=Math.max(...Y);y++)(Q[x+'-'+y]??={k:[x,y],f:[]}).f.push([i,o])});
+  await c.route('**/percelen/*.bin*',r=>{const q=Q[/(\d+-\d+)\.bin/.exec(r.request().url())[1]];return q?r.fulfill({body:b(q)}):r.fulfill({status:404})});
+  await c.route('**/percelen/index.json',r=>r.fulfill({json:{jaar,status:'Concept',dag:jaar+'-06-23',versie:'t'}}))};
+const rvoJr=(c,jaar,f)=>c.route('https://api.pdok.nl/rvo/**',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{type:'FeatureCollection',features:f.map((v,i)=>({type:'Feature',id:i+1,geometry:v.g,properties:{gewas:'Grasland',category:'Grasland',jaar}}))}}));
+
+test('voorlopige percelen gaan voor zolang ze nieuwer zijn dan PDOK, daarna vanzelf PDOK',async({browser})=>{
+  for(const[live,tekst]of[[2026,'Snijmaïs, voorlopige opgave 2027'],[2027,'Grasland, opgave 2027']]){
+    const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{akker:1},u:1}]),c=p.context();await rvoJr(c,live,[vlak('oud',0,0,200,200)]);await vakjes(c,2027,[vlak('nieuw',0,0,200,200)]);
+    await p.evaluate(k=>localStorage.setItem(k+'k','[52.1009,5.50146,16]'),KEY);await p.goto('/#land');await expect(p.locator('.leaflet-container')).toBeVisible();await p.waitForTimeout(1200);await tikM(p,100,100);
+    await expect(p.locator('#pn')).toContainText('4 ha');await expect(p.locator('#pn')).toContainText(tekst);expect(p.fout).toEqual([])}});
+
+test('link van vorig jaar opent met de oude grens als de nieuwe kaart niet past',async({browser})=>{
+  const p=await kaart(browser,[vlak('Noord',0,0,200,200,{src:'x',gj:2026})]);await tikOp(p,'Noord');await p.locator('#pn [data-a="pmeer"]').click();await p.locator('#dlg [data-a="deel"]').click();const u=/http\S+#k=\S+/.exec(new URL(await p.locator('#dl-w').getAttribute('href')).searchParams.get('text'))[0];
+  for(const nw of[vlak('',0,0,200,400),vlak('',0,0,200,200.5),vlak('',900,0,50,50)]){const q=await nieuw(browser);await rvoJr(q.context(),2026,[vlak('oud',0,0,200,200)]);await vakjes(q.context(),2027,[nw]);await q.goto(u);await expect(q.locator('.leaflet-tooltip')).toHaveCount(1);
+    await expect(q.locator('main')).not.toContainText(/(van|bij) RVO/);await expect(q.locator('main h1')).toHaveText('4 ha');expect(q.fout).toEqual([])}});

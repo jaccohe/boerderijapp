@@ -1,3 +1,4 @@
 config.php
 node_modules/
 test-results/
+__pycache__/
