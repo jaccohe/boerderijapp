@@ -163,7 +163,7 @@ test('bezoeker: opdracht delen, en de loonwerker ziet hem zonder account',async(
   const p=await bezoek(browser,buren);await wkk(p);await tikM(p,100,100);await tikM(p,100,300);await expect(p.locator('#pn')).toContainText('2 stukken land');await p.locator('[data-a="gsam"]').click();await p.locator('[data-a="kverder"]').click();
   await expect(p.locator('#o-t')).toHaveText('Samen 8 ha');await p.selectOption('#o-s','Maaien');await p.fill('#o-van','Jansen');await p.fill('#o-n','Let op de sloot');await p.locator('#of button.p').click();
   await expect(p.locator('#o-img img').first()).toBeVisible({timeout:20000});await expect(p.locator('[data-a="ook"]')).toHaveCount(0);await foto(p,'g5');
-  const u=await p.locator('#dlg a',{hasText:'Bekijk als loonwerker'}).getAttribute('href');expect(await p.locator('#o-b').inputValue()).toContain(u);expect(await lokaal(p)).toEqual([]);
+  const u=await p.locator('#dlg a',{hasText:'Bekijk als loonwerker'}).getAttribute('href');expect(new URL(await p.locator('#dl-w').getAttribute('href')).searchParams.get('text')).toBe(u);expect(await lokaal(p)).toEqual([]);
   const G=maak(),c=await browser.newContext({serviceWorkers:'block'});await G.zet(c,'piet@test.nl');await rvo(c,buren);const q=await c.newPage();q.fout=fouten(q);await q.goto(u);await expect(q.locator('.leaflet-tooltip')).toHaveCount(1);
   await expect(q.locator('main h1')).toHaveText('Maaien');await expect(q.locator('main')).toContainText('Let op de sloot');await expect(q.locator('main section')).toContainText('8 ha');await q.fill('#hu','4');await expect(q.locator('#huo')).toHaveText('± 2 uur');await foto(q,'g6');
   /* bewaren vraagt om een account en komt daarna terug bij de opdracht */
@@ -220,14 +220,14 @@ test('installatiebalk op de computer',async({browser})=>{
 test('bezoeker: samengevoegd land delen, en de ontvanger ziet het zonder account',async({browser})=>{
   const p=await bezoek(browser,buren);await wkk(p);await tikM(p,100,100);await tikM(p,100,300);await p.locator('[data-a="gsam"]').click();await foto(p,'d1');await p.locator('#pn [data-a="deel"]').click();
   await expect(p.locator('#dlg h2')).toHaveText('Land 1');await expect(p.locator('#o-img img').first()).toBeVisible({timeout:20000});await expect(p.locator('#dlg a[data-a="pdeel"]')).toBeVisible();await p.fill('#dlg [data-on]','Graag <voor> vrijdag');await p.waitForTimeout(3500);await foto(p,'d2');
-  const t=new URL(await p.locator('#dlg a',{hasText:'WhatsApp'}).getAttribute('href')).searchParams.get('text');expect(t).toMatch(/^Land 1: 8 ha\nGraag <voor> vrijdag\nBekijk op de kaart: http/);expect(await lokaal(p)).toEqual([]);
-  const u=t.split('kaart: ')[1];expect(u.length).toBeLessThan(110);expect(u).toMatch(/#k=[\w-]*\w$/);const q=await nieuw(browser);await rvo(q.context(),buren);await q.goto(u);await q.reload();await expect(q.locator('main h1')).toHaveText('8 ha');await expect(q.locator('main')).toContainText('Graag <voor> vrijdag');await expect(q.locator('.leaflet-tooltip')).toHaveText('Land 1, 8 ha');await expect(q.locator('[data-a="oaf"],[data-a="obew"]')).toHaveCount(0);
+  const t=new URL(await p.locator('#dlg a',{hasText:'WhatsApp'}).getAttribute('href')).searchParams.get('text');expect(t).toMatch(/^http\S+$/);expect(await lokaal(p)).toEqual([]);
+  const u=t;expect(u.length).toBeLessThan(110);expect(u).toMatch(/#k=[\w-]*\w$/);const q=await nieuw(browser);await rvo(q.context(),buren);await q.goto(u);await q.reload();await expect(q.locator('main h1')).toHaveText('8 ha');await expect(q.locator('main')).toContainText('Graag <voor> vrijdag');await expect(q.locator('.leaflet-tooltip')).toHaveText('Land 1, 8 ha');await expect(q.locator('[data-a="oaf"],[data-a="obew"]')).toHaveCount(0);
   await q.locator('[data-a="osel"]').click();await expect(q.locator('#pn')).toContainText('Route');await expect(q.locator('#pn [data-a="oaf"]')).toHaveCount(0);await foto(q,'d3');await q.locator('[data-a="naark"]').click();await expect(q.locator('#pn')).toContainText('Tik land aan');expect([...p.fout,...q.fout]).toEqual([])});
 
 test('met account: een eigen land delen vanuit het perceel',async({browser})=>{
   const p=await kaart(browser,[{id:'l1',k:'land',t:'Noord',u:5},vlak('a',0,0,100,200,{ld:'l1'}),vlak('b',100,0,100,200,{ld:'l1',gew:'Snijmais'}),{id:'w1',k:'werk',pid:'a',s:'Maaien',d:'2026-05-01',u:5}]);await tikOp(p,'Noord');await p.locator('[data-a="pmeer"]').click();
   await expect(p.locator('#dlg')).toContainText('4 ha in 2 percelen');await expect(p.locator('#dlg')).toContainText('Snijmais');await expect(p.locator('#dlg')).toContainText('Maaien · alleen a');await expect(p.locator('#dlg')).toContainText('Omtrek samen');await foto(p,'i1');await p.locator('#dlg [data-a="deel"]').click();
-  await expect(p.locator('#dlg h2')).toHaveText('Noord');expect(decodeURIComponent(await p.locator('#dlg a',{hasText:'WhatsApp'}).getAttribute('href'))).toContain('Noord: 4 ha');expect(p.fout).toEqual([])});
+  await expect(p.locator('#dlg h2')).toHaveText('Noord');expect(decodeURIComponent(await p.locator('#dlg a',{hasText:'WhatsApp'}).getAttribute('href'))).toMatch(/text=http\S+#k=\S+$/);expect(p.fout).toEqual([])});
 
 /* een handeling van de app starten zonder door de schermen te lopen */
 const knop=(p,a)=>p.evaluate(a=>{const b=document.createElement('button');b.dataset.a=a;document.querySelector('main').append(b);b.click();b.remove()},a);
@@ -236,7 +236,7 @@ test('delen: opmerking per land, eigen notitie weg te halen, getekend land gaat 
   await knop(p,'deel');const v=t=>p.locator('#dlg label',{hasText:t}).locator('input');
   await expect(v('Noord')).toHaveValue('Drassig bij de sloot');await expect(v('Oost')).toHaveValue('Pacht loopt af');await expect(p.locator('#dlg')).toContainText('Je eigen notitie staat al ingevuld');
   await v('Oost').fill('');await v('Zuid').fill('Hek links, <b>dicht</b> houden');await v('Opmerking bij alles').fill('Graag bellen');await p.waitForTimeout(2500);await foto(p,'o1');
-  const t=new URL(await p.locator('#dl-w').getAttribute('href')).searchParams.get('text');expect(t).toContain('Noord: 4 ha\nDrassig bij de sloot');expect(t).toContain('Zuid: 3 ha\nHek links');expect(t).toContain('Graag bellen');expect(t).not.toContain('Pacht');
+  const t=new URL(await p.locator('#dl-w').getAttribute('href')).searchParams.get('text');expect(t).toMatch(/^http\S+$/);
   await expect.poll(async()=>Object.fromEntries((await lokaal(p)).map(x=>[x.id,x.n]))).toMatchObject({l1:'Drassig bij de sloot',Zuid:'Hek links, <b>dicht</b> houden',Oost:'Pacht loopt af'});
   const q=await nieuw(browser);await rvo(q.context(),[vlak('a',0,0,100,200),vlak('b',100,0,100,200)]);await q.goto(/http\S+#k=\S+/.exec(t)[0]);await expect(q.locator('.leaflet-tooltip')).toHaveCount(3);
   await expect(q.locator('main section')).toContainText('Hek links, <b>dicht</b> houden');await expect(q.locator('main')).toContainText('Drassig bij de sloot');await expect(q.locator('main')).toContainText('Graag bellen');await expect(q.locator('main')).not.toContainText('Pacht');await expect(q.locator('main')).not.toContainText(/(van|bij) RVO/);await foto(q,'o2');
@@ -246,7 +246,7 @@ test('opdracht: opmerking per land staat in formulier, bericht en geopende link'
   const p=await kaart(browser,[vlak('Noord',0,0,200,200,{n:'Let op de put'}),vlak('Zuid',0,300,200,200)]);await knop(p,'onew');await p.locator('[data-kp="Noord"]').check();
   await expect(p.locator('[data-kn="Noord"]')).toHaveValue('Let op de put');await expect(p.locator('[data-kn="Noord"]')).toBeVisible();await expect(p.locator('[data-kn="Zuid"]')).toBeHidden();
   await p.locator('[data-kp="Zuid"]').check();await p.fill('[data-kn="Zuid"]','Achterom rijden');await p.selectOption('#o-s','Maaien');await foto(p,'o3');await p.locator('#of button.p').click();
-  await expect(p.locator('#o-b')).toHaveValue(/Let op de put[\s\S]*Achterom rijden/);const u=await p.locator('#dlg a',{hasText:'Bekijk als loonwerker'}).getAttribute('href');await foto(p,'o4');
+  await expect(p.locator('#dl-w')).toBeVisible({timeout:20000});const u=await p.locator('#dlg a',{hasText:'Bekijk als loonwerker'}).getAttribute('href');await foto(p,'o4');
   const q=await nieuw(browser);await q.goto(u);await expect(q.locator('main section')).toContainText('Let op de put');await expect(q.locator('main section')).toContainText('Achterom rijden');expect([...p.fout,...q.fout]).toEqual([])});
 
 test('korte link: zonder internet opnieuw proberen, en onzin geeft geen fout',async({browser})=>{
@@ -271,12 +271,12 @@ const metDelen=p=>p.addInitScript(()=>{navigator.canShare=()=>true;navigator.sha
 test('delen op de telefoon: een knop, plaatje gaat altijd mee, ook bij een opdracht',async({browser})=>{
   const p=await kaart(browser,[vlak('Noord',0,0,200,200,{n:'Let op de put'}),vlak('Zuid',0,300,200,200)]);await metDelen(p);await p.reload();await expect(p.locator('.leaflet-tooltip')).toHaveCount(2);const k=p.locator('#dlg button[data-a="pdeel"]');
   await knop(p,'deel');await expect(p.locator('#dl-k button')).toBeDisabled();await expect(k).toBeVisible({timeout:20000});await p.locator('#dlg label',{hasText:'Zuid'}).locator('input').fill('Hek links');await expect(p.locator('#dl-k button')).toBeDisabled();await expect(k).toBeVisible({timeout:20000});await expect(p.locator('#dlg')).not.toContainText('Met plaatje');await foto(p,'s1');await k.click();
-  let g=await p.evaluate(()=>gedeeld);expect(g.n).toBe(1);expect(g.groot).toBeGreaterThan(5000);expect(g.t).toMatch(/Let op de put[\s\S]*Hek links[\s\S]*#k=/);await p.locator('#dlg [data-a="dicht"]').first().click();
-  await knop(p,'onew');await p.locator('[data-kp="Noord"]').check();await p.selectOption('#o-s','Maaien');await p.locator('#of button.p').click();await expect(k).toBeVisible({timeout:20000});await k.click();g=await p.evaluate(()=>gedeeld);expect(g.n).toBe(1);expect(g.naam).toContain('werkkaart');expect(g.t).toMatch(/Maaien[\s\S]*Let op de put[\s\S]*#k=/);expect(p.fout).toEqual([])});
+  let g=await p.evaluate(()=>gedeeld);expect(g.n).toBe(1);expect(g.groot).toBeGreaterThan(5000);expect(g.t).toMatch(/^http\S+#k=\S+$/);await p.locator('#dlg [data-a="dicht"]').first().click();
+  await knop(p,'onew');await p.locator('[data-kp="Noord"]').check();await p.selectOption('#o-s','Maaien');await p.locator('#of button.p').click();await expect(k).toBeVisible({timeout:20000});await k.click();g=await p.evaluate(()=>gedeeld);expect(g.n).toBe(1);expect(g.naam).toContain('werkkaart');expect(g.t).toMatch(/^http\S+#k=\S+$/);expect(p.fout).toEqual([])});
 
-test('delen: met veel land past de tekst nog bij het plaatje, met de link erin',async({browser})=>{
+test('delen: ook met veel land gaat bij het plaatje alleen de link mee',async({browser})=>{
   const p=await kaart(browser,Array.from({length:16},(_,i)=>vlak('Kavel '+i,(i%4)*210,Math.floor(i/4)*210,200,200,{n:'Opmerking nummer '+i+' '+'met wat meer uitleg erbij '.repeat(i%3+1)})));await metDelen(p);await p.reload();await expect(p.locator('.leaflet-tooltip')).toHaveCount(16);
-  await knop(p,'deel');const k=p.locator('#dlg button[data-a="pdeel"]');await expect(k).toBeVisible({timeout:20000});await k.click();const g=await p.evaluate(()=>gedeeld);expect(g.t).toContain('16 stukken land');expect(g.t).toContain('#k=');expect(p.fout).toEqual([]);
+  await knop(p,'deel');const k=p.locator('#dlg button[data-a="pdeel"]');await expect(k).toBeVisible({timeout:20000});await k.click();const g=await p.evaluate(()=>gedeeld);expect(g.t).toMatch(/^http\S+#k=\S+$/);expect(p.fout).toEqual([]);
   if(process.env.PLAAT){await p.locator('#o-img img').first().screenshot({path:process.env.PLAAT+'/s2.png'})}});
 /* voorlopige percelen van het nieuwste jaar, in hetzelfde formaat als gereedschap/percelen.py maakt */
 const vakjes=async(c,jaar,f)=>{const n=4096,Q={},b=q=>{const u=[],v=k=>{while(k>127){u.push(k%128+128);k=Math.floor(k/128)}u.push(k)},z=k=>v(k<0?-2*k-1:2*k),t=s=>{const e=Buffer.from(s);v(e.length);u.push(...e)};const[X,Y]=q.k;v(2);for(const[g,k]of[['Aardappelen, poot-','Bouwland'],['Snijmaïs','Bouwland']]){t(g);v(300);t(k)}v(q.f.length);
@@ -384,3 +384,10 @@ test('splitsen: een balletje met de vinger verslepen schuift de verdeling mee en
   const m50=50*256*2**z[2]/360/68500;await sleep(0,m50);await expect(h2).toHaveText(/^2,5\d? \+ |^2,4\d \+ /);await sleep(1,m50);await foto(p,'b1');
   await expect(bal).toHaveCount(2);expect(await p.evaluate(k=>JSON.parse(localStorage.getItem(k+'k')),KEY)).toEqual(z);
   await p.waitForTimeout(400);await p.locator('[data-a="spok"]').click();await expect(bal).toHaveCount(0);for(const x of await percL(p)){expect(x.ha).toBeCloseTo(2,1);expect(opp(x.g)).toBeCloseTo(x.ha,1)}expect(p.fout).toEqual([])});
+
+test('delen zonder plaatje: dan staat alles in de tekst; een perceel zonder grens komt wel in de tabel',async({browser})=>{
+  const los={id:'Los',k:'perc',t:'Los',ha:2,n:'Achter het bos',u:5},p=await kaart(browser,[vlak('Noord',0,0,200,200),los]);await metDelen(p);
+  /* onthoudt wat er in het plaatje geschreven wordt */await p.addInitScript(()=>{window.tekst=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){tekst.push(String(t));return f.call(this,t,...a)}});await p.reload();await expect(p.locator('.leaflet-tooltip')).toHaveCount(1);const k=p.locator('#dlg button[data-a="pdeel"]'),lang='Woorden over het werk '.repeat(20).trim();
+  const maak=async(ids)=>{await knop(p,'onew');for(const i of ids)await p.locator(`[data-kp="${i}"]`).check();await p.selectOption('#o-s','Maaien');await p.fill('#o-van','Jansen');await p.fill('#o-hv','3');await p.fill('#o-n',lang+' einde');await p.evaluate(()=>{tekst=[]});await p.locator('#of button.p').click();await expect(k).toBeVisible({timeout:20000});await k.click();const g=await p.evaluate(()=>({...gedeeld,w:tekst}));await p.locator('#dlg [data-a="dicht"]').first().click();return g};
+  let g=await maak(['Noord','Los']);expect(g.n).toBe(1);expect(g.t).toMatch(/^http\S+#k=\S+$/);const w=g.w.join('\n');for(const x of['Maaien voor Jansen','Graag ','Noord','Los','Achter het bos','6 ha','3 m³/ha','18 m³','einde'])expect(w).toContain(x);
+  g=await maak(['Los']);expect(g.n).toBe(0);expect(g.t).toMatch(/Maaien voor Jansen[\s\S]*Los[\s\S]*Achter het bos[\s\S]*einde[\s\S]*#k=/);expect(p.fout).toEqual([])});
