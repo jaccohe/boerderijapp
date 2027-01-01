@@ -40,7 +40,6 @@ nav button[aria-current=page]{background:#fff;color:#1d4a26;font-weight:700}
 .it>button:first-child{background:none;text-align:left;padding:4px 0;font-weight:400}.it b{font-weight:600;font-size:18px}.it .late,.inf .late{color:var(--red);font-weight:600}
 .bar{height:12px;background:var(--soft);border-radius:6px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--gr)}.bar i.hi{background:var(--brick)}
 .chips{display:flex;gap:6px;overflow-x:auto}.chips button{flex:none}.tgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tg{display:flex;gap:6px;align-items:center;padding:4px 10px 4px 5px}.tg:not(:has(span)){padding:4px 5px}details.d1>summary{font-size:18px;font-weight:600}.chips button[aria-pressed=true]{background:var(--gr);color:#fff}
-.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.quick button{min-height:54px}
 .empty{background:var(--soft);border-radius:14px;padding:18px;display:grid;gap:10px;justify-items:start}
 .empty button:not(.p){background:var(--bg)}
 .kuil{border-top:1.5px solid var(--line);padding-top:14px;display:grid;gap:10px}.kuil svg{width:100%;height:auto;display:block}
