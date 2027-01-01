@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Boerderijapp",
   "short_name": "Boerderij",
-  "description": "Percelen, voer, vee, bouwplan en loonwerk op je telefoon.",
+  "description": "Percelen, voer, vee, bouwplan en werkkaarten op je telefoon.",
   "lang": "nl",
   "start_url": "./",
   "scope": "./",

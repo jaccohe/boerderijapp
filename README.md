@@ -1,6 +1,6 @@
 # Boerderijapp
 
-Webapp voor veehouderij, akkerbouw en loonwerk op https://boerderijapp.nl. Gewone HTML en JavaScript, zonder bouwstap. Opgezet zoals Kraamapp: de app staat op GitHub Pages, boeren loggen in met Google, en de gegevens staan in een Google Sheet in hun eigen Drive.
+Webapp voor veehouderij en akkerbouw op https://boerderijapp.nl. Gewone HTML en JavaScript, zonder bouwstap. Opgezet zoals Kraamapp: de app staat op GitHub Pages, boeren loggen in met Google, en de gegevens staan in een Google Sheet in hun eigen Drive.
 
 ## Bestanden
 
@@ -24,7 +24,7 @@ Deellinks (`#k=`) bevatten alles zelf, er staat niets op een server. Percelen va
 
 ## Gegevens
 
-Op het toestel staat alles in `localStorage` onder `boerderijhulp1`. Verander die naam niet, dan raken gebruikers hun gegevens kwijt. Online krijgt elke wijziging een nieuwe regel in het blad `Gegevens` (id, soort, tijd, JSON); per id telt de nieuwste.
+Op het toestel staat alles in `localStorage` onder `boerderijhulp1`. Verander die naam niet, dan raken gebruikers hun gegevens kwijt. Online krijgt elke wijziging een nieuwe regel in het blad `Gegevens` (id, soort, tijd, JSON); per id telt de nieuwste. Soort `lw` is werk voor klanten uit het vroegere tabje Werk: dat blijft bewaard, maar de app toont het niet meer.
 
 ## Percelen van RVO, elk jaar
 
