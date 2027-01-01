@@ -607,6 +607,16 @@ test('vee: de pdf van het register openen in de app, ook met veel bladzijden',as
   await c.first().click({position:{x:40,y:40}});expect(await c.first().evaluate(c=>c.clientWidth>innerWidth*1.8)).toBe(true);expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await foto(p,'pdf-groot');
   const[d]=await Promise.all([p.waitForEvent('download'),p.locator('[data-a="pdfbew"]').click()]);expect(d.suggestedFilename()).toMatch(/\.pdf$/);await p.locator('#dlg [data-a="regd"]').click();await expect(p.locator('#dlg h2')).toHaveText('Register van verplaatsingen');expect(p.fout).toEqual([])});
 
+test('teelt: hele geschiedenis sinds 2009, ook als eerder tien jaar is opgehaald',async({browser})=>{
+  const J=new Date().getFullYear(),tien=Object.fromEntries(Array.from({length:10},(_,i)=>[J-1-i,['Grasland, blijvend',265]]));
+  const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{akker:1},u:1},vlak('Kamp',0,0,200,200,{his:tien}),vlak('Ver',9000,0,200,200,{gew:'Grasland, blijvend',gj:J-1}),vlak('Weide',9000,300,200,200,{his:{[J-1]:['Grasland, blijvend',265],[J-2]:['Grasland, blijvend',265,1],[J-3]:['Snijmaïs',259,1,'Bieten, suiker-']}})]);await oudeKaart(p.context(),3000,1000);await p.goto('/#teelt');await p.reload();
+  const tl=t=>p.locator('main .tl').filter({has:p.locator('b',{hasText:new RegExp('^'+t+'$')})}),dt=t=>tl(t).locator('dt'),dd=t=>tl(t).locator('dd');
+  await tl('Weide').locator('summary').click();await expect(dt('Weide')).toHaveText([`${J-2} en ${J-1}`,String(J-3)]);await expect(dd('Weide')).toHaveText(['Blijvend grasland','Snijmaïs, deels Suikerbieten']);
+  await p.locator('#hisb').click();await expect(p.locator('#toast')).toContainText('Geschiedenis opgehaald');await expect(p.locator('main .empty')).toHaveCount(0);
+  await tl('Kamp').locator('summary').click();await expect(dt('Kamp')).toHaveText(Array.from({length:J-2009},(_,i)=>String(J-1-i)));await expect(dd('Kamp').last()).toHaveText('Tarwe 2009');await foto(p,'teelt-his');
+  /* geen opgave gevonden: dat staat er, en de app vraagt niet opnieuw om op te halen */
+  await tl('Ver').locator('summary').click();await expect(dd('Ver').last()).toHaveText('Geen opgave gevonden');await expect(dt('Ver').last()).toHaveText(`2009 t/m ${J-2}`);
+  await p.setViewportSize({width:320,height:568});expect(await past(p)).toBe(true);expect(p.fout).toEqual([])});
 test('teelt: lijst voor RVO met gewascodes',async({browser})=>{
   const J=new Date().getFullYear(),d=new Date().getMonth()>7?1:0,y=J+d,P=(id,i,gew,gc,x)=>vlak(id,i*210,0,200,200,{gew,gc,gj:y-1,...x});
   const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{akker:1},u:1},P('Aard',0,'Tarwe, winter-',233,{tl:{[y]:'Consumptieaardappelen'}}),P('Gras',1,'Grasland, blijvend',265),P('Poot',2,'Aardappelen, poot nak',2015,{tl:{[y]:'Pootaardappelen'}}),
