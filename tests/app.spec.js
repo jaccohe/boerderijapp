@@ -572,3 +572,15 @@ test('vee: de pdf van het register openen in de app, ook met veel bladzijden',as
   await c.last().scrollIntoViewIfNeeded();await expect(c.last()).toHaveAttribute('data-klaar','1');await expect(c.first()).not.toHaveAttribute('data-klaar','1');await p.locator('#dlg').evaluate(e=>e.scrollTop=0);await expect(c.first()).toHaveAttribute('data-klaar','1');
   await c.first().click({position:{x:40,y:40}});expect(await c.first().evaluate(c=>c.clientWidth>innerWidth*1.8)).toBe(true);expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await foto(p,'pdf-groot');
   const[d]=await Promise.all([p.waitForEvent('download'),p.locator('[data-a="pdfbew"]').click()]);expect(d.suggestedFilename()).toMatch(/\.pdf$/);await p.locator('#dlg [data-a="regd"]').click();await expect(p.locator('#dlg h2')).toHaveText('Register van verplaatsingen');expect(p.fout).toEqual([])});
+
+test('teelt: lijst voor RVO met gewascodes',async({browser})=>{
+  const J=new Date().getFullYear(),d=new Date().getMonth()>7?1:0,y=J+d,P=(id,i,gew,gc,x)=>vlak(id,i*210,0,200,200,{gew,gc,gj:y-1,...x});
+  const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{akker:1},u:1},P('Aard',0,'Tarwe, winter-',233,{tl:{[y]:'Consumptieaardappelen'}}),P('Gras',1,'Grasland, blijvend',265),P('Poot',2,'Aardappelen, poot nak',2015,{tl:{[y]:'Pootaardappelen'}}),
+    P('Ui',3,'Tarwe, winter-',233,{tl:{[y]:'Zaaiuien'},deel:1}),P('Eigen',4,'Tarwe, winter-',233,{tl:{[y]:'Iets raars'}}),P('Leeg',5,'Tarwe, winter-',233)]);
+  await p.evaluate(()=>{location.hash='teelt'});await p.locator('[data-a="mplijst"]').click();const s=k=>p.locator('dialog section',{hasText:k}),r=t=>p.locator('dialog .tl').filter({has:p.locator('b',{hasText:new RegExp('^'+t+'$')})});
+  await expect(r('Aard')).toContainText('2014 Aardappelen, consumptie');await expect(r('Aard')).toContainText(`RVO had in ${y-1}: 233 Tarwe, winter-`);
+  await expect(s('Zelfde gewas').locator('b')).toHaveText(['Gras','Poot']);await expect(r('Poot')).toContainText('2015');
+  await expect(s('Nog een gewas').locator('b')).toHaveText(['Leeg']);await expect(r('Eigen')).toContainText('Geen geldige gewascode');await expect(r('Ui')).toContainText('Gesplitst in deze app');
+  await p.screenshot({path:'/tmp/lijst.png'});
+  await r('Ui').locator('select').selectOption('6664');await expect(r('Ui')).toContainText('6664 Uien, rode zaai-');await expect(r('Ui').locator('select')).toHaveCount(0);
+  expect((await lokaal(p)).find(x=>x.id==='Ui').tl[y]).toBe('Uien, rode zaai-');expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(p.fout).toEqual([])});
