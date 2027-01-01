@@ -16,7 +16,7 @@ const inst=p=>p.locator('#n [data-t="vandaag"]').click().then(()=>p.locator('[da
 test('zonder account: voorbeeld en alle tabs werken',async({browser})=>{
   const p=await nieuw(browser);await expect(p.locator('h1')).toHaveText('Boerderijapp');await expect(p.getByText('Inloggen met Google')).toHaveCount(1);
   await expect(p.locator('#n button')).toHaveText(['Begin','Kaart']);for(const t of['vee','voer','werk','teelt','rekenen']){await p.evaluate(t=>{location.hash=t},t);await expect(p.locator('h1')).toHaveText('Boerderijapp')}await p.locator('[data-a="demo1"]').click();
-  for(const[t,h]of[['vandaag',null],['vee','Vee'],['voer','Voer'],['werk','Werk'],['teelt','Teelt'],['rekenen','Rekenen']]){await p.evaluate(t=>{location.hash=t},t);if(h)await expect(p.locator('main h1').first()).toHaveText(h);expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)}
+  for(const[t,h]of[['vandaag',null],['vee','Vee'],['voer','Voer'],['teelt','Teelt'],['rekenen','Rekenen']]){await p.evaluate(t=>{location.hash=t},t);if(h)await expect(p.locator('main h1').first()).toHaveText(h);await expect(p.locator('#n [data-t="werk"]')).toHaveCount(0);expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)}
   await p.locator('#n [data-t="vee"]').click();await expect(p.locator('#vb')).toContainText('niets wordt bewaard');await expect(p.locator('#vb [data-a="login"]')).toBeVisible();await zetKoe(p,777);expect(await p.evaluate(k=>[localStorage.getItem(k),localStorage.getItem(k+'c')],KEY)).toEqual([null,null]);
   await p.locator('#n [data-t="land"]').click();await expect(p.locator('.leaflet-container')).toBeVisible();await foto(p,'v1');
   await p.locator('#vb [data-a="demo0"]').click();await expect(p.locator('#n button')).toHaveText(['Begin','Kaart']);await expect(p.locator('#vb')).toBeHidden();await p.locator('#n [data-t="vandaag"]').click();await foto(p,'v2');expect(p.fout).toEqual([])});
@@ -166,9 +166,7 @@ test('bezoeker: opdracht delen, en de loonwerker ziet hem zonder account',async(
   const u=await p.locator('#dlg a',{hasText:'Bekijk als loonwerker'}).getAttribute('href');expect(new URL(await p.locator('#dl-w').getAttribute('href')).searchParams.get('text')).toBe(u);expect(await lokaal(p)).toEqual([]);
   const G=maak(),c=await browser.newContext({serviceWorkers:'block'});await G.zet(c,'piet@test.nl');await rvo(c,buren);const q=await c.newPage();q.fout=fouten(q);await q.goto(u);await expect(q.locator('.leaflet-tooltip')).toHaveCount(1);
   await expect(q.locator('main h1')).toHaveText('Maaien');await expect(q.locator('main')).toContainText('Let op de sloot');await expect(q.locator('main section')).toContainText('8 ha');await expect(q.locator('#wt-u')).toBeHidden();await q.locator('#wt summary').click();await q.fill('#wt-u','4');await expect(q.locator('#wts')).toHaveText('± 2 uur');await foto(q,'g6');
-  /* bewaren vraagt om een account en komt daarna terug bij de opdracht */
-  await q.locator('[data-a="obew"]').click();await q.locator('#dlg [data-a="login"]').click();await q.fill('#on-n','Loonbedrijf Piet');await q.locator('#onf button.p').click();await expect(q.locator('main h1')).toHaveText('Maaien');
-  await q.locator('[data-a="obew"]').click();await expect.poll(()=>Object.values(online(Object.values(G.F)[0]||{rij:[]})).some(x=>x.k==='lw'&&x.van==='Jansen')).toBe(true);expect([...p.fout,...q.fout]).toEqual([])});
+  await expect(q.locator('[data-a="obew"]')).toHaveCount(0);await q.locator('[data-a="naark"]').click();await expect(q.locator('#n button')).toHaveText(['Begin','Kaart']);expect([...p.fout,...q.fout]).toEqual([])});
 
 test('aangetikte percelen gaan na het inloggen mee, zonder dubbele',async({browser})=>{
   const G=maak(),p=await bezoek(browser,buren,G);const kies=async()=>{await wkk(p);await tikM(p,100,100);await tikM(p,100,300);await p.locator('[data-a="gsam"]').click();await p.locator('.mt [data-a="menu"]').click();await p.locator('.mn [data-a="login"]').click()};
@@ -177,6 +175,15 @@ test('aangetikte percelen gaan na het inloggen mee, zonder dubbele',async({brows
   await p.locator('[data-a="inst"]').click();await p.locator('[data-a="uitlog"]').click();await expect(p.getByText('Je eigen account')).toBeVisible();
   await p.evaluate(k=>localStorage.setItem(k+'k','[52.1018,5.5015,16]'),KEY);const klaar=p.waitForResponse(/gewaspercelen/);await p.goto('/?x#land');await klaar;await p.waitForTimeout(500);
   await kies();await p.locator('[data-a="gbew"]').click();await expect(p.locator('#toast')).toContainText('had je al');expect((await lokaal(p)).filter(x=>x.k==='perc'&&!x.del).length).toBe(2);expect(p.fout).toEqual([])});
+
+test('vroeger loonwerk: uit beeld, maar bewaard, ook in een reservekopie',async({browser})=>{
+  const lw={id:'lw-1',k:'lw',van:'Jansen',s:'Maaien',d:'2026-12-30',eh:'m³',ha:4,u:2},p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1,loon:1},u:1},lw]);
+  await expect(p.locator('#n button')).toHaveText(['Vandaag','Vee','Land','Voer','Rekenen']);await expect(p.locator('main')).not.toContainText('Jansen');await p.evaluate(()=>{location.hash='werk'});await expect(p.locator('#n [data-t="vandaag"]')).toHaveAttribute('aria-current','page');
+  await inst(p);await expect(p.locator('#sf .md input')).toHaveCount(2);const d=p.waitForEvent('download');await p.locator('#dlg [data-a="exp"]').click();const f=await(await d).path();expect(require('fs').readFileSync(f,'utf8')).toContain('lw-1');
+  await p.locator('#sf button.p').click();expect((await lokaal(p)).find(x=>x.id==='lw-1')).toMatchObject({van:'Jansen'});expect((await lokaal(p)).find(x=>x.id==='lw-1').del).toBeFalsy();
+  const q=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{loon:1},u:1}]);await q.setInputFiles('#imp',{name:'kopie.json',mimeType:'application/json',buffer:require('fs').readFileSync(f)});await expect.poll(async()=>(await lokaal(q)).some(x=>x.id==='lw-1')).toBe(true);
+  /* wie alleen loonwerk had, krijgt de kaart */
+  const o=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{loon:1},u:1},lw]);await expect(o.locator('.leaflet-container')).toBeVisible();await o.locator('.mt [data-a="menu"]').click();await expect(o.locator('[data-a="instk"]')).toBeVisible();expect([...p.fout,...q.fout,...o.fout]).toEqual([])});
 
 test('oude gegevens zonder account blijven staan tot je inlogt',async({browser})=>{
   const G=maak(),p=await nieuw(browser,G,'jan@test.nl',[{id:'inst',k:'inst',mod:{vee:1},u:1},koe(12)]);
