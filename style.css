@@ -111,11 +111,16 @@ dialog.zij{position:fixed;left:auto;right:0;bottom:0;margin:0;width:440px;height
 /* grashoogte op de werkkaart: alleen bij maaien en inkuilen. Onder het perceel naast de opmerking */
 #of:not(.gras) .gh{display:none}.kl .gh{grid-column:3;grid-row:2}.gras .kl:has(.gh) .on{grid-column:2}.kl:has([data-kp]:not(:checked)) .gh{display:none}
 .bt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:6px}.bt th,.bt td{padding:7px 4px;border-top:1px solid var(--line);text-align:right;font-weight:400}.bt thead th{border:0;color:var(--mid)}.bt th:first-child{text-align:left}
-<<<<<<< HEAD
 .tiles.bg{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}.tiles.bg button{display:grid;gap:4px;align-content:start;padding:14px}.tiles.bg small{font-size:15px;font-weight:400;line-height:1.35}
-=======
 
 /* verdelen op een kaartje */
 .ka{display:block;width:100%;max-height:min(46vh,440px);background:light-dark(#d9e8c8,#233a2b);border-radius:10px;user-select:none}.ka text{fill:#17251c;stroke:#fff;stroke-width:.28em;paint-order:stroke;stroke-linejoin:round;font-weight:700;pointer-events:none}.ka .dg{cursor:grab;touch-action:none}#ka-n{white-space:nowrap}
 .kal{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 12px}.kal b{font-weight:600}.how summary{font-size:16px}
->>>>>>> origin/kuilbult
+/* weiden in beeld */
+.wz{margin:6px 0 10px;font-size:19px;line-height:1.35}.bld{display:grid;gap:8px;margin-bottom:12px}
+.wk_ .vl path{stroke:#fff}.wk_ .vl path.nu{fill:#ffd21f;fill-opacity:.6;stroke:#ffd21f}.wk_ .vl path.na{fill:#35a84e;fill-opacity:.6}.wk_ .vl path.ok{fill:#35a84e;fill-opacity:.28}.wk_ .vl path[class=""]{fill:#fff;fill-opacity:.2}.ka.wk_ .nr{stroke:none}.ka.wk_{max-height:min(40vh,440px)}
+.lgd{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px}.lgd span{display:flex;align-items:center;gap:6px}.lgd i{width:18px;height:18px;border-radius:4px;border:1px solid #17251c66}
+i.nu,.tl_ .nu{background:#ffd21f}.lgd .na{background:#35a84e}.lgd .ok{background:#b9dfbf}.lgd .ru{background:repeating-linear-gradient(45deg,#8fb35f 0 4px,#e9f2df 4px 7px)}.lgd .ma{background:repeating-linear-gradient(-45deg,#7fa9c9 0 4px,#e6f0f7 4px 7px)}
+.tl_{list-style:none;margin:0;padding:0 0 4px;display:flex;gap:6px;overflow-x:auto}.tl_ li{flex:0 0 84px;display:grid;justify-items:center;align-content:start;gap:3px;padding:8px 4px;border-radius:9px;background:var(--soft);text-align:center;line-height:1.2}.tl_ small{font-size:14px}.tl_ b{font-weight:600;font-size:15px;max-width:100%;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.tl_ .nu{color:#17251c}.tl_ .nu u{background:#fff}.tl_ .na{box-shadow:inset 0 0 0 2px var(--gr)}
+.str{display:flex;gap:2px}.str i{flex:1;height:30px;display:grid;place-items:center;font-style:normal;font-size:14px;border-radius:4px;background:var(--soft)}.str .nu{background:#ffd21f;color:#17251c;font-weight:700}.str .kl_{background:repeating-linear-gradient(45deg,var(--line) 0 3px,var(--soft) 3px 6px)}
+.bl{margin-top:10px}.bl .let{color:var(--red);font-weight:600}.bl small{font-size:14px}.bb{position:relative;display:flex;height:18px;border-radius:5px;background:var(--soft);margin:3px 0 1px}.bb i{height:100%}.bb i:first-child{border-radius:5px 0 0 5px}.bb .g{background:var(--gr)}.bb .ov{background:color-mix(in srgb,var(--gr) 35%,transparent)}.bb .te{background:repeating-linear-gradient(45deg,var(--red) 0 4px,transparent 4px 8px)}.bb s{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:var(--ink)}
