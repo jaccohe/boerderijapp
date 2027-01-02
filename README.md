@@ -13,7 +13,7 @@ Webapp voor veehouderij en akkerbouw op https://boerderijapp.nl. Gewone HTML en 
 | `kiezer.html`, `kiezer.js` | bestandskiezer van Google voor een gedeeld bedrijf |
 | `inlogserver/` | PHP-bestand dat gebruikers ingelogd houdt, voor `login.boerderijapp.nl` |
 | `percelen/`, `gereedschap/percelen.py` | de voorlopige gewaspercelen van het nieuwste jaar, en het script dat ze maakt |
-| `lib/`, `fonts/` | Leaflet 1.9.4, SheetJS 0.18.5, pdf.js 3.11.174, PMTiles 4.5.0, ZXing 0.21.3 (barcodes, Apache 2.0), Tesseract.js 7.0.0 met Nederlandse taalgegevens (Apache 2.0, in `lib/lezen`), lettertype Signika |
+| `lib/`, `fonts/` | Leaflet 1.9.4, SheetJS 0.18.5, pdf.js 3.11.174, PMTiles 4.5.0, Tesseract.js 7.0.0 met Nederlandse taalgegevens (Apache 2.0, in `lib/lezen`), lettertype Signika |
 
 ## Met en zonder account
 
@@ -66,12 +66,12 @@ Het blad `Gegevens` is de opslag en staat verborgen. Daarnaast schrijft de app l
 
 `monster.js` helpt bij de melkcontrole: welke koe waar staat, de kg en het potje. De ingang is de knop bij Vee (`mnK` in `app.js`), de pagina is `V.monster`. `app.js` geeft alles mee wat het bestand nodig heeft, zodat namen niet botsen. Klikken gaan via `data-a="mn"` met de actie in `data-m`.
 
-- Soort `mb` is een bezoek: dag `d`, stal `st`, indeling `mi`, monster per melking `s`, tijden `tm`, en per koe in `c` het potje `j`, barcode `b`, reden `n` en opmerking `t`. Soort `mg` is een groep: bezoek `b`, melking `m`, kant `s`, volgnummer `n`, en per stand koe `c`, kg `k`, tellerstanden voor het aftrappen `p` en klaar `d`. Een koe staat erin met haar id, of als `#nummer` als de app haar niet kent.
+- Soort `mb` is een bezoek: dag `d`, stal `st`, indeling `mi`, monster per melking `s`, tijden `tm`, en per koe in `c` het potje `j`, reden `n` en opmerking `t`. Soort `mg` is een groep: bezoek `b`, melking `m`, kant `s`, volgnummer `n`, en per stand koe `c`, kg `k`, tellerstanden voor het aftrappen `p` en klaar `d`. Een koe staat erin met haar id, of als `#nummer` als de app haar niet kent.
 - Elke tik staat meteen op het toestel in `boerderijhulp1mn`. Een groep gaat pas naar het bedrijf (`write`) als hij klaar is, of als je de pagina verlaat.
 - De indeling van de melkstal staat als `mi` bij de stal in `inst.st`, of in `inst.mi` als er geen stallen zijn. Niets daarvan is verplicht.
 - Uit de app komen: de koeien per stal (`mkN`), droge koeien, wachttijd voor melk, en wat een koe ongeveer geeft.
 - Een koe die hier gemolken wordt maar volgens de app ergens anders staat, is een vergeten verplaatsing (`elders`). Bij het invullen staat er een knop bij, en op Controle staan ze samen in een lijst. Verplaatsen gaat met `vlZ`, `grBij` en `vpM` uit `app.js`, dus met register, groep en verhuislijst. Per koe bewaart `w` waar ze stond bij het invullen, zodat een latere verplaatsing niet wordt teruggedraaid.
-- Het rek is standaard 10 bij 10 potjes.
+- Welk potje van welke koe is volgt alleen uit de plek in het rek (`rekP`): potje 1 is rij 1, plek 1. Op de potjes zit geen code. Het rek is standaard 10 bij 10 potjes.
 - De pdf van een bezoek (`pdf`) loopt via `maakPdf` en `regOp` in `app.js`, net als het verplaatsingsregister.
 - Kg gaan alleen naar de melk per koe (`mlk`) als iemand daarop tikt, omgerekend naar liters (1,03 kg per liter).
 - Alle invoer van koe en kg loopt door `invoer`. Komt er later een kastje aan de melkstal, dan kan dat daar binnenkomen.
