@@ -279,6 +279,8 @@ test('installatiebalk: wegklikken zegt waar het later kan, en daar staat het ook
   const p=await nieuw(browser);await expect(p.locator('#in')).toBeHidden();await kanInst(p,'accepted');await expect(p.locator('#in')).toBeVisible();expect(await past(p)).toBe(true);await foto(p,'i1');
   await p.locator('#in [data-a="pwaweg"]').click();await expect(p.locator('#in')).toBeHidden();await expect(p.locator('#toast')).toContainText('onderaan bij Begin, of na inloggen bij Instellingen');await foto(p,'i2');
   await expect(p.locator('main .pwa [data-a="pwain"]')).toBeVisible();
+  /* de melding brengt je naar de plek zelf */
+  await p.locator('#toast [data-a="pwawijs"]').click();await expect(p.locator('main .pwa.wijs')).toBeInViewport();await expect(p.locator('main .pwa [data-a="pwain"]')).toBeInViewport();await foto(p,'i6');
   await p.reload();await kanInst(p,'accepted');await expect(p.locator('main .pwa [data-a="pwain"]')).toBeVisible();await expect(p.locator('#in')).toBeHidden();
   await p.locator('main .pwa [data-a="pwain"]').click();expect(await p.evaluate(()=>window.gevraagd)).toBe(1);await expect(p.locator('main .pwa')).toBeHidden();expect(p.fout).toEqual([])});
 
@@ -295,6 +297,18 @@ test('installatiebalk op iPhone geeft uitleg, en blijft weg bij een opdracht',as
   const c=await browser.newContext({serviceWorkers:'block',viewport:{width:375,height:667},userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1'}),p=await c.newPage();p.fout=fouten(p);
   await p.goto('/');await expect(p.locator('#in')).toContainText('Zet op beginscherm');await expect(p.locator('#in [data-a="pwain"]')).toHaveCount(0);expect(await past(p)).toBe(true);await foto(p,'i4');
   await p.evaluate(()=>window.pwa.balk(''));await expect(p.locator('#in')).toBeHidden();expect(p.fout).toEqual([])});
+
+test('installatiebalk: ingelogd wijst hij de knop Instellingen aan, en na twee weken is hij terug',async({browser})=>{
+  const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},u:1},koe(12)]);await kanInst(p,'accepted');await p.locator('#in [data-a="pwaweg"]').click();await expect(p.locator('main [data-a="inst"].wijs')).toBeVisible();await foto(p,'i7');
+  await p.locator('#toast [data-a="pwawijs"]').click();await expect(p.locator('#dlg .pwa.wijs [data-a="pwain"]')).toBeInViewport();await foto(p,'i8');await p.locator('#dlg [data-a="dicht"]').first().click();
+  const terug=async d=>{await p.evaluate(d=>localStorage.setItem('boerderijapp-installeren',Date.now()-d*864e5),d);await p.reload();await kanInst(p,'accepted')};
+  await terug(13);await expect(p.locator('#in')).toBeHidden();await terug(15);await expect(p.locator('#in')).toBeVisible();
+  await p.locator('#n [data-t="vee"]').click();await p.locator('#in [data-a="pwaweg"]').click();await expect(p.locator('#n [data-t="vandaag"].wijs')).toBeVisible();expect(p.fout).toEqual([])});
+
+test('installatiebalk op Android zonder melding van de browser: uitleg, maar niet als de app er al op staat',async({browser})=>{
+  const A=async er=>{const c=await browser.newContext({serviceWorkers:'block',userAgent:'Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36'});await c.addInitScript(er=>{navigator.getInstalledRelatedApps=async()=>{window.nagekeken=1;return er}},er);const p=await c.newPage();p.fout=fouten(p);await p.goto('/');await p.waitForFunction(()=>window.nagekeken);return p};
+  const[p,q]=await Promise.all([A([]),A([{platform:'webapp'}])]);await expect(p.locator('#in')).toContainText('menu van je browser');expect(await past(p)).toBe(true);await foto(p,'i9');
+  await expect(q.locator('#in')).toBeHidden();await expect(q.locator('main .pwa')).toBeHidden();expect([...p.fout,...q.fout]).toEqual([])});
 
 test('installatiebalk op de computer',async({browser})=>{
   const c=await browser.newContext({viewport:{width:1280,height:800},isMobile:false,hasTouch:false,serviceWorkers:'block'}),p=await c.newPage();await p.goto('/');await kanInst(p,'accepted');await expect(p.locator('#in')).toContainText('Installeer de app');await foto(p,'i5')});
