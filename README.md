@@ -38,6 +38,8 @@ Elke meting van de grashoogte is een eigen regel van soort `gm`: perceel (`pid`)
 
 `V.palen` (Paaltjes zetten) leidt de draden af uit de gedeelde randen van delen met hetzelfde splitsmerk (`sp`), en bij stripweiden uit `wm.dr` op de groep. Welke paaltjes al staan, staat alleen op dit toestel, in `localStorage` onder `boerderijhulp1p`. Op Vandaag rekent `drN` uit welke draden er vandaag verzet worden, `drV` tekent ze.
 
+Weide-uren staan op de groep in `wu` en worden uitgerekend, niet per dag bewaard: `p` zijn afgesloten weideperiodes, `u` de gewone uren per dag met de datum vanaf wanneer, `a` afwijkende dagen. `b` is de dag sinds wanneer ze binnen blijven terwijl de groep op het land staat. `put` sluit een periode als een groep naar binnen gaat (`wuNa`).
+
 Het blad `Gegevens` is de opslag en staat verborgen. Daarnaast schrijft de app leesbare tabbladen (`bladL`, `bladO` en `bladen` in `app.js`): Overzicht, Dieren, Percelen, Voorraad, Rantsoen, Werkkaarten, Verplaatsingen en Grashoogte. Die leest de app nooit terug. Ze worden in hun geheel vervangen nadat een toestel iets heeft verstuurd, hoogstens eens per 30 seconden, en verder een keer per dag. De app herkent ze aan een vast `sheetId` (`BLT`); verander die nummers niet. Komt er een soort gegevens bij die iemand wil teruglezen, zet die dan ook in `bladL`.
 
 ## Percelen van RVO, elk jaar
