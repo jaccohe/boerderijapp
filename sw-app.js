@@ -18,7 +18,7 @@ async function tegel(e){
 async function vers(e){const c=await caches.open(KAART);try{const r=await fetch(e.request.url,{cache:'no-cache'});if(r.ok)await c.put(e.request.url,r.clone());return r}catch(x){return await c.match(e.request.url)||Response.error()}}
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;const u=new URL(e.request.url);
-  if(u.hostname==='service.pdok.nl'&&u.pathname.includes('/wmts/'))return e.respondWith(tegel(e));
+  if(u.hostname==='service.pdok.nl'&&(u.pathname.includes('/wmts/')||u.pathname.includes('/bro-bodemkaart/')&&/request=GetMap/.test(u.search)))return e.respondWith(tegel(e));
   if(u.origin!==location.origin)return;
   if(u.pathname.includes('/percelen/'))return e.respondWith(u.pathname.endsWith('.bin')?tegel(e):vers(e));
   /* kiezer, privacy en voorwaarden zijn gewone pagina's die internet nodig hebben */
