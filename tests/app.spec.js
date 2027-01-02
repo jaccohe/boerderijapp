@@ -1052,6 +1052,26 @@ test('ontvangen werkkaart: een gewijzigde vervangt de oude, met vinkjes, en een 
 test('bezoeker: broksilo uitrekenen zonder inloggen',async({browser})=>{
   const p=await nieuw(browser);await p.evaluate(()=>{location.hash='reken-brok'});await expect(p.locator('#out')).toContainText('14 dagen');await p.fill('#c-brok-t','8,5');await expect(p.locator('#out')).toContainText('20 dagen');await p.fill('#c-brok-k','0');await expect(p.locator('#out')).toContainText('kan geen 0 zijn');
   await p.evaluate(()=>{location.hash='reken-bult'});await p.selectOption('#b-si','+');await expect(p.locator('#f-op option')).toHaveCount(2);expect(await lokaal(p)).toEqual([]);expect(p.fout).toEqual([])});
+/* koeien verdelen: 24 koeien, twee stallen. Koe 1 geeft de meeste melk en is het langst gekalfd */
+test('koeien verdelen: kiezen waarop, vergelijken, en soorten koeien bij elkaar',async({browser})=>{
+  const dag=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10),K=Array.from({length:24},(_,i)=>({...koe(i+1),mlk:45-i,vet:4.4,eiw:3.5,g:i===23?'':dag(300-i*10),la:i%3===2?1:3,cg:i===4?400:i===5?200:i===6?200:80,sg:i%2?'b':'a'}));/* koe met oneven nummer staat in Stal 2 */
+  const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},st:[{id:'a',t:'Stal 2'},{id:'b',t:'Stal 3'}],u:1},...K]);
+  await p.evaluate(()=>{location.hash='voer'});await p.locator('[data-a="vsel"][data-v="curve"]').click();await p.locator('[data-a="vdeel"]').click();
+  const R=()=>p.evaluate(()=>{const s={};for(let i=1;i<25;i++)s[i]=i%2?'a':'b';let weg=0;for(const d of document.querySelectorAll('#d-r details'))for(const u of d.querySelectorAll('.tgs u')){s[u.textContent]=d.querySelector('summary').textContent.startsWith('Naar Stal 2')?'a':'b';weg++}const f=g=>Object.keys(s).filter(n=>s[n]===g).map(Number);return{a:f('a'),b:f('b'),weg}}),reeks=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+  await p.locator('summary',{hasText:'Meer keuzes'}).click();await p.locator('#d-m').uncheck();await p.selectOption('#d-o','m');expect((await R()).a).toEqual(reeks(1,12));await expect(p.locator('#d-r')).toContainText('33,5 liter');
+  await p.selectOption('#d-o','d');await expect(p.locator('#d-hl')).toContainText('kortst gekalfd');await expect(p.locator('#d-r')).toContainText('Van 1 koe weet de app de kalfdatum niet');expect((await R()).a).toEqual(expect.arrayContaining(reeks(13,23)));
+  await p.selectOption('#d-o','l');expect((await R()).a).toEqual(expect.arrayContaining([3,6,9,12,15,18,21,24]));
+  /* gelijke mix: evenveel koeien, evenveel vaarzen, ongeveer evenveel melk; en met weinig verhuizen blijft meer staan */
+  await p.selectOption('#d-o','g');await expect(p.locator('#d-hl')).toBeHidden();const g=await R(),som=a=>a.reduce((t,n)=>t+46-n,0);expect([g.a.length,g.a.filter(n=>n%3===0).length]).toEqual([12,4]);expect(Math.abs(som(g.a)-som(g.b))).toBeLessThan(24);
+  await p.locator('#d-m').check();const g2=await R();expect(g2.weg).toBeLessThanOrEqual(g.weg);expect(g2.a.length).toBe(12);expect(Math.abs(som(g2.a)-som(g2.b))).toBeLessThan(36);
+  /* hoog celgetal: koe 400, vaars boven 150, maar een oudere koe met 200 niet. Dit gaat voor op de vaarzen */
+  await p.selectOption('[data-dr="cs"]','b');await p.selectOption('[data-dr="vz"]','a');let r=await R();expect(r.b).toEqual(expect.arrayContaining([5,6]));expect(r.a).toEqual(expect.arrayContaining([3,9,12,15,18,21,24]));
+  await p.fill('[data-dc="a"]','3');await expect(p.locator('#d-r')).toContainText('meer koeien in Stal 2 dan je invulde: 7');await expect(p.locator('#d-rest')).toContainText('De andere 17');await p.fill('[data-dc="a"]','12');
+  await p.locator('summary',{hasText:'Manieren vergelijken'}).click();await expect(p.locator('[data-dw]')).toHaveCount(5);await p.locator('[data-dw="m"]').click();await expect(p.locator('#d-o')).toHaveValue('m');await foto(p,'verdelen');
+  expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#dlg').scrollWidth<=document.querySelector('#dlg').clientWidth)).toBe(true);
+  r=await R();await p.locator('#df button.p').click();await expect(p.locator('#dlg')).toBeHidden();const l=await lokaal(p);expect(l.filter(x=>x.k==='koe'&&x.sg==='a').map(x=>+x.nr).sort((a,b)=>a-b)).toEqual(r.a.sort((a,b)=>a-b));expect(l.find(x=>x.k==='inst').vd).toMatchObject({op:'m',cs:'b',vz:'a'});
+  /* de keuze blijft bewaard */
+  await p.locator('[data-a="vdeel"]').click();await expect(p.locator('#d-o')).toHaveValue('m');await expect(p.locator('#d-r')).toContainText('Alle koeien staan al goed');expect(p.fout).toEqual([])});
 test('geen resten van een samenvoeging in de bestanden',()=>{for(const f of['app.js','style.css','sw.js','index.html'])expect(require('fs').readFileSync(require('path').join(__dirname,'..',f),'utf8')).not.toMatch(/^(<{7}|>{7}|\|{7}) /m)});
 
 test('kuil vanuit de werkkaart: land, hectares en hoogte staan klaar, een lege silo ook, en bewaren is een tik',async({browser})=>{
