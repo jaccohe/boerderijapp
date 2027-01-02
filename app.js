@@ -91,8 +91,8 @@ async function sync(){
     anders=neem(q.l);SY.rij=(vol?2:SY.rij)+q.n;
     if(vol){SY.dag=today();const er=new Map;for(const v of q.l)if(!(er.get(v.id)>=v.u))er.set(v.id,v.u);if(!SY.lees)for(const x of real)if(!(er.get(x.id)>=x.u))SY.uit[x.id]=x.u}
     if(anders)store();bewSY();
-    if(!SY.lees&&wacht())await schrijfR(id,real.filter(x=>SY.uit[x.id]));
-    status()}
+    if(!SY.lees&&wacht()){await schrijfR(id,real.filter(x=>SY.uit[x.id]));if(SY?.id===id){SY.ovd=Date.now();bewSY()}}
+    status();setTimeout(bladen)}
   catch(e){status();if(e.uit){anders=1;if(ui.tab==='land'&&!demo&&!modaal()&&!ui.draw)ui.tab='vandaag'}else if(e.st===404)syncT='Bewaard op dit toestel. Het bedrijf is in Google Drive niet meer te openen';else if(e.st===403)syncT='Bewaard op dit toestel. Je mag online niets wijzigen in dit bedrijf';else if(e.st||navigator.onLine)syncT+='. Bijwerken lukt nu niet'}
   busy=false;if(anders&&!demo&&!modaal()&&!document.activeElement?.closest?.('#m input,#m textarea,#m select'))render();if(nog){nog=false;push()}}
 setInterval(()=>{if(SY&&!document.hidden)sync()},120000);
@@ -168,6 +168,58 @@ const online={
     return''}
 };
 
+
+/* leesbare tabbladen in de Google Sheet, naast het blad Gegevens. De app leest ze nooit terug: het zijn alleen lijsten om te bekijken, filteren en printen. Gaat hier iets mis, dan merkt het bewaren er niets van.
+   Ze worden in hun geheel opnieuw geschreven nadat dit toestel iets heeft verstuurd, en elke dag een keer (voorraad en weiden lopen vanzelf door). Alles gaat in één batchUpdate: helemaal of niet.
+   De tabbladen zijn te herkennen aan hun vaste sheetId (BLT), dus een eigen tabblad van de boer met dezelfde naam blijft met rust. Een tabblad komt er pas als er iets in te zetten is.
+   Kolom: [kop, breedte, soort, 1 = verbergen als hij helemaal leeg is]. Soort: t tekst, w tekst over meer regels, d dag, 0 1 2 = getal met zoveel decimalen */
+const BLT={Overzicht:810001,Dieren:810002,Percelen:810003,Voorraad:810004,Rantsoen:810005,Werkkaarten:810006,Verplaatsingen:810007,Grashoogte:810008};
+const bladN=s=>/^[1-9]\d{0,8}$/.test(s)?+s:s||'',bladLoc=c=>{const p=plC(c);return p?p.t:''};
+function bladL(){const J=+today().slice(0,4),K=L('koe').sort((a,b)=>a.nr.localeCompare(b.nr,'nl',{numeric:true})),T={};
+  const srt=c=>c.dr?'Droog':cyc(c).st==='Jongvee'?'Jongvee':c.mlk>0?'Melkgevend':'Koe';
+  T.Dieren=[[['Koenummer',115,'t'],['Naam',140,'t',1],['Werknummer',125,'t',1],['Levensnummer',140,'t',1],['Soort',105,'t'],['Geboren',95,'d',1],['Lactatie',90,'0',1],['Gekalfd',95,'d',1],['Melk per dag (liter)',110,'1',1],['Brok per dag (kg)',105,'2',1],['Groep',140,'t',1],['Locatie',160,'t',1],['Daar sinds',100,'d',1],['UBN',90,'t',1]],
+    K.map(c=>[bladN(c.nr),c.nm,c.wn,c.lev,srt(c),c.geb,c.la>0?c.la:'',lact(c),!c.dr&&c.mlk>0?c.mlk:'',!c.dr&&c.mlk>0?geef(c):'',grC(c)?get(c.gr).t:'',bladLoc(c),plC(c)?plD(c).d:'',plC(c)&&ubn(plC(c).w)||c.ub])];
+  T.Percelen=[[['Perceel',180,'t'],['Hoort bij',150,'t',1],['Oppervlakte (ha)',115,'2'],['Gewas '+J,190,'t'],['Gewas '+(J-1),190,'t',1],['Gewas '+(J+1),190,'t',1],['Grashoogte (cm)',115,'1',1],['Gemeten op',105,'d',1]],
+    percs().map(p=>[p.t,landVan(p)?.t,p.ha,gwV(p,J),gwV(p,J-1),p.tl?.[J+1]?gwV(p,J+1):'',p.gh>0?p.gh:'',p.gh>0?p.ghd:''])];
+  T.Voorraad=[[['Naam',180,'t'],['Soort',120,'t'],['Nog over (ton)',115,'1'],['Gerekend in',120,'t'],['Gaat per dag af (kg)',125,'0',1],['Op rond',100,'d',1],['Droge stof (%)',110,'1',1],['Ligt in',150,'t',1]],
+    [...L('kuil').map(k=>({k,q:kuil(k)})).filter(x=>x.q.left>0).map(({k,q})=>[k.t,k.s==='m'?'Maïskuil':'Graskuil',q.left/1000,'droge stof',q.dag||'',q.end,k.ds,silo(k.si)?.t]),...torL().map(x=>({x,q:tor(x)})).map(({x,q})=>[x.t,'Torensilo',q.left??'','brok',q.dag||'',q.end,'',''])]];
+  T.Rantsoen=[[['Rantsoen',170,'t'],['Voer',200,'t'],['Per dier (kg)',110,'1'],['Aantal dieren',110,'0'],['Samen per dag (kg)',125,'0']],
+    L('rant').sort(opN).flatMap(o=>o.r.map(x=>[o.t,x.t,o.nu>0?kgR(o,x)/o.nu:'',o.nu,kgR(o,x)]))];
+  T.Werkkaarten=[[['Werk',170,'t'],['Stand',85,'t'],['Graag op',100,'d',1],['Gedaan op',100,'d',1],['Oppervlakte (ha)',115,'2'],['Land',320,'w'],['Opmerking',260,'w',1]],
+    [...wkO(),...wkG()].map(o=>{const P=opP(o);return[o.s,o.ok?'Klaar':'Open',o.d,o.ok,haS(P),P.map(p=>p.t).join(', '),o.opm]})];
+  const grens=addM(today(),-36);
+  T.Verplaatsingen=[[['Dag',100,'d'],['Van',170,'t'],['Naar',170,'t'],['Aantal',80,'0'],['Groep',150,'t',1],['Koenummers',360,'w',1]],regR().filter(x=>x.d>=grens).slice(0,3000).map(x=>[x.d,x.van,x.naar,x.tot,x.g,x.dr.map(q=>q[0]).join(', ')])];
+  T.Grashoogte=[[['Dag',100,'d'],['Perceel',190,'t'],['Hoogte (cm, grashoogtemeter)',150,'1']],L('gm').sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.u-a.u).slice(0,3000).map(m=>[m.d,m.t,m.c])];
+  return T}
+/* het eerste blad: kopjes met regels [wat, waarde, toelichting]. k: 'H' titel, 'h' kopje, 'k' klein, '' gewone regel */
+function bladO(T){const o=[['H',SY.naam],['k','Bijgewerkt op '+ft(Date.now())],['k','Deze tabbladen maakt Boerderijapp zelf. Wijzigen doe je in de app.'],['k','Wat je hier typt, wordt weer overschreven.']],kop=t=>o.push([''],['h',t]),rij=(a,b,s,c='')=>o.push(['',a,b,s,c]),J=today().slice(0,4);
+  const D=T.Dieren[1],G=veeG().reduce((t,g)=>t+(g.n||0),0);if(D.length||G){kop('Dieren');rij('Totaal',D.length+G,'0');for(const s of['Melkgevend','Koe','Droog','Jongvee']){const n=D.filter(r=>r[4]===s).length;if(n)rij(s==='Koe'?'Overige koeien':s,n,'0')}if(G)rij('Zonder nummer in de app',G,'0');const m=D.map(r=>r[8]).filter(x=>x>0);if(m.length)rij('Melk per koe per dag (liter)',m.reduce((a,b)=>a+b,0)/m.length,'1','gemiddeld van '+m.length+(m.length===1?' koe':' koeien'));
+    kop('Waar de dieren zijn');for(const{p,a}of locR())rij(p?p.t:'Nog geen locatie',a.reduce((t,y)=>t+y.n,0),'0',a.filter(y=>y.g).map(y=>y.g.t).join(', '))}
+  if(percs().length){kop('Land');const E=eenh(),S_=new Map;for(const e of E){const g=gwV(e.p,+J)||'Gewas onbekend';S_.set(g,(S_.get(g)||0)+e.ha)}rij('Totaal (ha)',E.reduce((t,e)=>t+e.ha,0),'2',E.length+(E.length===1?' stuk land':' stukken land'));for(const[g,h]of[...S_].sort((a,b)=>b[1]-a[1]))rij(g+' (ha)',h,'2')}
+  if(T.Voorraad[1].length){kop('Voer op voorraad');for(const r of T.Voorraad[1])rij(r[0]+' (ton)',r[2],'1',r[3]+(r[5]?', op rond '+fd(r[5],1):''))}
+  const w=wkO();if(w.length){kop('Open werkkaarten');for(const x of w)rij(x.s,haS(opP(x)),'2','ha'+(x.d?', graag '+fd(x.d,1):''))}
+  return o}
+const bladK=h=>({red:parseInt(h.slice(0,2),16)/255,green:parseInt(h.slice(2,4),16)/255,blue:parseInt(h.slice(4),16)/255});
+function bladCel(v,s,f={}){const c={userEnteredFormat:{verticalAlignment:'TOP',...f}},F=c.userEnteredFormat;if(s==='d')F.numberFormat={type:'DATE',pattern:'d-m-yyyy'},F.horizontalAlignment='LEFT';else if(s==='w')F.wrapStrategy='WRAP';else if(s>='0'&&s<='2')F.numberFormat={type:'NUMBER',pattern:'#,##0'+['','.0','.00'][s]};else F.horizontalAlignment??='LEFT';
+  if(v==null||v==='')return c;const d=s==='d'&&/^(\d{4})-(\d\d)-(\d\d)$/.exec(v);c.userEnteredValue=d?{numberValue:Date.UTC(d[1],d[2]-1,d[3])/864e5+25569}:typeof v==='number'&&isFinite(v)?{numberValue:Math.round(v*1000)/1000}:{stringValue:String(v).slice(0,40000)};return c}
+/* alle opdrachten voor Google. S_ = de tabbladen die er nu zijn */
+function bladR(S_){const T=bladL(),R=[],heb=new Map(S_.map(x=>[x.sheetId,x])),nw=!heb.has(BLT.Overzicht),wit={foregroundColor:bladK('ffffff'),bold:true};let plek=0;
+  const maat=(id,a,b,px)=>R.push({updateDimensionProperties:{range:{sheetId:id,dimension:'COLUMNS',startIndex:a,endIndex:b},properties:{pixelSize:px},fields:'pixelSize'}});
+  const zet=(naam,rows,kol,grid)=>{const id=BLT[naam],er=heb.get(id),n=Math.max(rows.length,2);
+    if(er)R.push({updateSheetProperties:{properties:{sheetId:id,gridProperties:{rowCount:n,columnCount:Math.max(kol.length,er.gridProperties?.columnCount||0)}},fields:'gridProperties(rowCount,columnCount)'}});
+    else{const t=S_.some(x=>x.title.toLowerCase()===naam.toLowerCase())?naam+' (app)':naam;R.push({addSheet:{properties:{sheetId:id,title:t,index:plek,tabColor:bladK('1d5a28'),gridProperties:{rowCount:n,columnCount:kol.length,...grid}}}},{addProtectedRange:{protectedRange:{range:{sheetId:id},description:'Wordt bijgehouden door Boerderijapp',warningOnly:true}}});kol.forEach((k,i)=>maat(id,i,i+1,k[1]))}
+    plek=(er?er.index:plek)+1;R.push({updateCells:{start:{sheetId:id,rowIndex:0,columnIndex:0},rows:rows.map(values=>({values})),fields:'userEnteredValue,userEnteredFormat'}})};
+  zet('Overzicht',bladO(T).map(([k,a,b,s,c])=>{const f=k==='H'?{textFormat:{bold:true,fontSize:18}}:k==='h'?{textFormat:wit,backgroundColor:bladK('1d5a28')}:k==='k'?{textFormat:{foregroundColor:bladK('5f6b62')}}:{};return[bladCel(a,'t',f),bladCel(b,s,f),bladCel(c,'t',k===''?{textFormat:{foregroundColor:bladK('5f6b62')}}:f)]}),[['',260],['',100],['',300]],{hideGridlines:true});
+  for(const[naam,[kol,rij]]of Object.entries(T)){if(!rij.length&&!heb.has(BLT[naam]))continue;const id=BLT[naam];
+    zet(naam,[kol.map(k=>bladCel(k[0],'w',{textFormat:wit,backgroundColor:bladK('1d5a28'),verticalAlignment:'MIDDLE'})),...rij.map((r,i)=>r.map((v,j)=>bladCel(v,kol[j][2],i%2?{backgroundColor:bladK('eef4ee')}:{})))],kol,{frozenRowCount:1,frozenColumnCount:1});
+    kol.forEach((k,j)=>{if(k[3])R.push({updateDimensionProperties:{range:{sheetId:id,dimension:'COLUMNS',startIndex:j,endIndex:j+1},properties:{hiddenByUser:!rij.some(r=>r[j]!=null&&r[j]!=='')},fields:'hiddenByUser'}})});
+    R.push({setBasicFilter:{filter:{range:{sheetId:id,startRowIndex:0,endRowIndex:Math.max(rij.length+1,2),startColumnIndex:0,endColumnIndex:kol.length}}}})}
+  /* het blad met de opslag een keer uit beeld; wie het weer zichtbaar maakt, houdt het zichtbaar */
+  const g=S_.find(x=>x.title===BLAD);if(nw&&g)R.push({updateSheetProperties:{properties:{sheetId:g.sheetId,hidden:true},fields:'hidden'}});return R}
+/* ovd = er is iets verstuurd dat nog niet in de tabbladen staat, ovt = laatste dag dat ze zijn bijgewerkt */
+let bladB=false,bladT=0,bladW=0,bladF=0;
+async function bladen(){if(!SY||SY.lees||demo||!VOL||!ses()||!(SY.ovd||SY.ovt!==today())||bladB||bladF>2)return;const w=bladW+30000-Date.now();if(w>0){clearTimeout(bladT);bladT=setTimeout(bladen,w);return}
+  bladB=true;bladW=Date.now();const id=SY.id;try{const j=await gapi(SHEETS+id+'?fields=sheets.properties(sheetId,title,index,gridProperties)');if(SY?.id===id&&!demo&&VOL){const was=SY.ovd;const requests=bladR(j.sheets.map(x=>x.properties));await gapi(SHEETS+id+':batchUpdate',{method:'POST',body:JSON.stringify({requests})});bladF=0;if(SY?.id===id){if(SY.ovd===was)delete SY.ovd;SY.ovt=today();bewSY()}}}catch(e){bladF++;console.warn("Tabbladen bijwerken lukt niet:",e.message)}bladB=false;if(SY?.ovd&&!bladF)bladen()}
 
 /* koeien */
 const cyc=c=>({st:c.dr?'Droog':c.jv&&!c.g?'Jongvee':'Open'});

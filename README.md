@@ -34,6 +34,8 @@ Op het toestel staat alles in `localStorage` onder `boerderijhulp1`. Verander di
 
 Elke meting van de grashoogte is een eigen regel van soort `gm`: perceel (`pid`), hoogte (`c`), dag (`d`) en het punt op de kaart (`x`). Het gemiddelde van de laatste meetdag staat op het perceel.
 
+Het blad `Gegevens` is de opslag en staat verborgen. Daarnaast schrijft de app leesbare tabbladen (`bladL`, `bladO` en `bladen` in `app.js`): Overzicht, Dieren, Percelen, Voorraad, Rantsoen, Werkkaarten, Verplaatsingen en Grashoogte. Die leest de app nooit terug. Ze worden in hun geheel vervangen nadat een toestel iets heeft verstuurd, hoogstens eens per 30 seconden, en verder een keer per dag. De app herkent ze aan een vast `sheetId` (`BLT`); verander die nummers niet. Komt er een soort gegevens bij die iemand wil teruglezen, zet die dan ook in `bladL`.
+
 ## Percelen van RVO, elk jaar
 
 PDOK geeft live alleen de laatste **definitieve** opgave. De **voorlopige** opgave van het nieuwe jaar komt rond eind juni uit, alleen als groot bestand. Die staat omgezet in `percelen/`. De app gebruikt steeds het nieuwste jaar van de twee, zonder aanpassing in de code:

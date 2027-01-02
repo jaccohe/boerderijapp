@@ -20,8 +20,16 @@ G.zet=async(ctx,wie)=>{
       return J({id:f.id,name:f.name,capabilities:{canEdit:f.rol[wie]!=='reader'}})}
     p=decodeURIComponent(u.pathname).match(/^\/v4\/spreadsheets\/([^/:]+)(.*)$/);const f=F[p[1]];if(!mag(f,'kijk'))return J({error:{message:'not found'}},404);
     if(m!=='GET'&&!mag(f))return J({error:{message:'The caller does not have permission'}},403);
-    if(!p[2])return J({sheets:[{properties:{sheetId:0,title:f.blad}}]});
-    if(p[2]===':batchUpdate'){f.blad=b.requests[0].updateSheetProperties.properties.title;return J({})}
+    const T=f.tabs??=[];if(!p[2])return J({sheets:[...T,{sheetId:0,title:f.blad,index:T.length}].map(t=>({properties:{sheetId:t.sheetId,title:t.title,index:t.index,gridProperties:t.gridProperties}}))});
+    if(p[2]===':batchUpdate'){if(G.bladStuk)return J({error:{message:'kapot'}},400);
+      /* net als Google: alles of niets, en schrijven buiten het blad of een dubbel nummer of dubbele naam mag niet */
+      const N=structuredClone(T),n={blad:f.blad,hidden:f.hidden};for(const q of b.requests){const[k,v]=Object.entries(q)[0],id=v.properties?.sheetId??v.start?.sheetId??v.range?.sheetId,t=N.find(x=>x.sheetId===id);
+        if(k==='addSheet'){if(t||id===0||[n.blad,...N.map(x=>x.title)].includes(v.properties.title))return J({error:{message:'bestaat al'}},400);N.splice(v.properties.index,0,{...v.properties,rij:[],weg:{}});N.forEach((x,i)=>x.index=i)}
+        else if(k==='updateSheetProperties'&&id===0){if(v.properties.title)n.blad=v.properties.title;if('hidden'in v.properties)n.hidden=v.properties.hidden}
+        else if(k==='updateSheetProperties'){Object.assign(t.gridProperties,v.properties.gridProperties);t.rij.length=Math.min(t.rij.length,t.gridProperties.rowCount)}
+        else if(k==='updateCells'){if(v.rows.length>t.gridProperties.rowCount||v.rows.some(r=>r.values.length>t.gridProperties.columnCount))return J({error:{message:'buiten het blad'}},400);v.rows.forEach((r,i)=>t.rij[i]=r.values.map(c=>c.userEnteredValue?.numberValue??c.userEnteredValue?.stringValue??''));t.cel=v.rows}
+        else if(k==='updateDimensionProperties'&&'hiddenByUser'in v.properties)t.weg[v.range.startIndex]=v.properties.hiddenByUser}
+      f.tabs=N;Object.assign(f,n);return J({})}
     if(p[2].endsWith(':append')){for(const x of b.values)if(x.some(c=>String(c).length>50000))return J({error:{message:'50000 characters'}},400);f.rij.push(...b.values);return J({})}
     if(m==='PUT'){f.rij[0]=b.values[0];return J({})}
     const van=+/!A(\d+):Z/.exec(p[2])[1];if(van>f.rij.length+1000)return J({error:{message:'Range exceeds grid limits'}},400);

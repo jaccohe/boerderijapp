@@ -1095,3 +1095,15 @@ test('kuil vanuit de werkkaart: land, hectares en hoogte staan klaar, een lege s
 
 test('bezoeker: kuilbult bewaren vraagt pas dan om inloggen',async({browser})=>{
   const p=await nieuw(browser);await p.evaluate(()=>{location.hash='reken-bult'});await p.fill('#b-ha','9');await expect(p.locator('#bx')).toContainText('log je in');await expect(p.locator('[data-a="bkuil"]')).toBeVisible();expect(await lokaal(p)).toEqual([]);expect(p.fout).toEqual([])});
+
+test('leesbare tabbladen in het Google-blad',async({browser})=>{
+  const c=await browser.newContext({serviceWorkers:'block'}),t=new Date().toLocaleDateString('sv');await c.route('**/percelen/index.json',r=>r.fulfill({status:404}));
+  const G=await binnen(c,[{id:'inst',k:'inst',mod:{vee:1},u:1},{...koe(12),nm:'=1+1',geb:'2022-03-01',g:'2026-10-01',mlk:30.5,gr:'g1'},koe(9),{id:'pl',k:'plek',t:'Ligboxenstal',u:1},{id:'g1',k:'groep',t:'Melkkoeien',n:0,w:'pl',d:t,u:1},{id:'p1',k:'perc',t:'Lange stuk',ha:2.6,gew:'Grasland, blijvend',u:1},{id:'w1',k:'opdr',s:'Maaien',d:t,pp:[['p1',null]],u:1}]);
+  const f=Object.values(G.F)[0],tab=n=>f.tabs?.find(x=>x.title===n);f.tabs=[{sheetId:5,title:'Dieren',index:0,gridProperties:{rowCount:9,columnCount:9},rij:[['van mij']]}];
+  const p=await c.newPage();p.fout=fouten(p);await p.goto('/');await expect.poll(()=>!!tab('Overzicht')).toBe(true);
+  expect(f.hidden).toBe(true);expect(f.blad).toBe('Gegevens');expect(tab('Dieren').rij).toEqual([['van mij']]);expect(f.tabs.slice(0,4).map(x=>x.title)).toEqual(['Overzicht','Dieren (app)','Percelen','Werkkaarten']);
+  const d=tab('Dieren (app)');expect(d.rij.slice(1).map(r=>r[0])).toEqual([9,12]);expect(d.rij[2].slice(0,6)).toEqual([12,'=1+1','','','Melkgevend',44621]);expect(d.rij[2].slice(10,12)).toEqual(['Melkkoeien','Ligboxenstal']);expect(d.weg[3]).toBe(true);expect(d.weg[5]).toBe(false);
+  expect(d.cel[2].values[1].userEnteredValue).toEqual({stringValue:'=1+1'});expect(tab('Percelen').rij[1].slice(0,4)).toEqual(['Lange stuk','',2.6,'Blijvend grasland']);expect(tab('Overzicht').rij.flat()).toContain('Ligboxenstal');
+  /* een wijziging komt erin, en mislukt het bijwerken dan is het bewaren toch gewoon gelukt */
+  f.hidden=false;await p.reload();G.bladStuk=true;await p.locator('#n [data-t="vee"]').click();await p.locator('[data-a="vv"][data-v="d"]').click();await zetKoe(p,77);await expect.poll(()=>Object.values(online(f)).some(x=>x.nr==='77')).toBe(true);await p.waitForTimeout(500);expect(tab('Dieren (app)').rij.length).toBe(3);expect(await p.evaluate(k=>Object.keys(JSON.parse(localStorage.getItem(k+'s')).uit).length,KEY)).toBe(0);
+  G.bladStuk=false;await p.reload();await expect.poll(()=>tab('Dieren (app)').rij.length).toBe(4);expect(f.hidden).toBe(false);expect(f.tabs.filter(x=>x.title.startsWith('Dieren')).length).toBe(2);expect(p.fout).toEqual([])});
