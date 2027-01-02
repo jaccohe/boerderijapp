@@ -1,10 +1,10 @@
 /* Monstername bij de melkcontrole: wie staat waar, hoeveel kg, en in welk potje. Losse pagina van app.js, die alles wat hij nodig heeft meegeeft in H.
    Opslag: soort mb is een bezoek (datum, stal, indeling, tijden, en per koe potje en reden), soort mg een groep koeien aan een kant bij een melking. Elke tik staat meteen op het toestel (boerderijhulp1mn, O hieronder) en een groep gaat pas naar het bedrijf als hij klaar is.
    Koeien staan erin met hun id, of als #nummer als de app ze niet kent.
-   In een bezoek v: cows = per koe {j potje, b barcode, n reden, t opmerking, q nummer van toen}, m = de twee melkingen met groepen r, en daarin de standen st {c koe, k kg, p tellerstanden voor het aftrappen, d klaar} */
+   In een bezoek v: cows = per koe {j potje, b barcode, n reden, t opmerking, q nummer van toen, w waar ze toen stond}, m = de twee melkingen met groepen r, en daarin de standen st {c koe, k kg, p tellerstanden voor het aftrappen, d klaar} */
 window.MONSTER=H=>{
 const{$,esc,dlg,get,L}=H,CODES=['Droog','Ziek','Mastitis','Driespeen','Tochtig','Te vroeg gekalfd','1x per dag gemolken','Monstername onmogelijk','Niet meer aanwezig'];
-const NM={L:'Links',R:'Rechts',D:'Draaimelkstal'},DICHT=1.03,MI={type:'v',L:10,R:10,top:'boven',num:'zelf',reg:'nee',cols:10,rows:5};
+const NM={L:'Links',R:'Rechts',D:'Draaimelkstal'},DICHT=1.03,MI={type:'v',L:10,R:10,top:'boven',num:'zelf',reg:'nee',cols:10,rows:10};
 const kopie=x=>JSON.parse(JSON.stringify(x)),nu=()=>{const d=new Date;return H.p2(d.getHours())+':'+H.p2(d.getMinutes())},kg=n=>n==null?'':n.toFixed(1).replace('.',','),getal=t=>parseFloat(String(t).replace(',','.')),r1=n=>Math.round(n*10)/10;
 const leeg=()=>({view:'home',mel:0,v:{},f:'',buf:'',msg:''});
 /* O: wat nog niet naar het bedrijf is, per id de nieuwste versie ({id,k,del} is verwijderd). In het voorbeeld blijft het in het geheugen */
@@ -63,10 +63,38 @@ function zetKoe(r,i,c){
       r.st[i]={c,k:old.k,p:old.p||[],d:old.k!=null&&!v.s[ui.mel]};cow(c);if(!old.d&&oc&&!oc.n&&!oc.t&&!vind(was,ander))delete v.cows[was];if(old.k!=null&&v.s[ui.mel])pot(c)}
   }else if(!old){r.st[i]={c,k:null,d:false};cow(c)}
   if(!warn&&ui.mel===1&&has(v.m[0])&&!vind(c,0))warn=`Koe ${nr(c)} is bij melking 1 niet genoteerd. Klopt het nummer?`;
+  if(nw&&c[0]!=='#')cow(c).w=plek(c);
   if(!warn&&nw)warn=weet(c);
-  return{warn}}
+  return{warn,el:!warn&&nw?c:''}}
 /* wat de app al van deze koe weet en nu telt: melk die apart moet, of ze staat droog */
 function weet(c){const w=H.wacht_().find(x=>x.b.nr===nr(c)&&x.m>Date.now());return w?`Koe ${nr(c)}: melk apart houden tot ${H.ft(w.m)}.`:droog(c)?`Koe ${nr(c)} staat in de app droog. Klopt het nummer?`:''}
+/* Koeien die hier gemolken zijn, maar volgens de app ergens anders staan: een vergeten verplaatsing. Per koe {c, k, van, t waarheen, ub ander UBN, tw twijfel}.
+   A = er zijn meer melkstallen en de app kent haar bij een andere. Anders telt de locatie waar bijna alle koeien van dit bezoek staan; komt van een andere locatie ook meer dan de helft hier, dan is dat gewoon een tweede stal.
+   Weiden is geen verplaatsing. w per koe is waar ze stond toen ze werd ingevuld: is ze daarna verplaatst, dan klopt dat al en doet ze hier niet mee */
+const plek=c=>{const k=get(c),w=H.plC(k)?.w||'';return H.mkN(k)+'|'+(H.land_(w)?'L':w)};
+function elders(v=V()){const n=H.diff(H.today(),v.date);if(n<0||n>7)return[];
+  const Z=[...new Set(v.m.flatMap(m=>m.r.flatMap(r=>r.st.filter(Boolean).map(x=>x.c))))].map(c=>get(c)).filter(k=>k&&!k.man),zijn=new Set(Z.map(k=>k.id)),meer=H.stallen().length>1,sg=H.sgV(v.sg),pw=k=>H.plC(k)?.w||'',alle_=H.koeien();
+  const top=f=>{const m=new Map;for(const k of Z){const x=f(k);if(x)m.set(x,(m.get(x)||0)+1)}const a=[...m].sort((x,y)=>y[1]-x[1])[0];return a&&Z.length>4&&a[1]>=Z.length*.8?a[0]:''},W=top(pw),G=meer?'':top(H.grC),
+    weinig=(f,x)=>{const a=alle_.filter(k=>f(k)===x),h=a.filter(k=>zijn.has(k.id)).length;return h<3||h<=a.length/2},thuis=meer&&sg&&alle_.some(k=>H.mkN(k)===sg),R=[];
+  for(const k of Z){const w0=v.cows[k.id]?.w;if(w0===undefined?H.plD(k).d>=v.date:w0!==plek(k.id))continue;
+    const p=H.plC(k),m=H.mkN(k),s=H.sgV(k.sg),x={c:k.id,k,tw:droog(k.id)||!!k.jv},ub=(a,b)=>!!H.ubn(a)&&!!H.ubn(b)&&H.ubn(a)!==H.ubn(b);
+    if(meer&&sg&&(m?m!==sg||s&&s!==sg||H.gmX(k,sg):thuis||p&&H.mkP(p.w)==='-')){
+      R.push({...x,A:1,van:m!==sg?m?H.stL(m):p?.t||'':s&&s!==sg?H.stL(s):get(k.gr)?.t||'',t:H.stL(sg),ub:m!==sg&&ub(m?H.mkW(m)[0]:p?.w,H.mkW(sg)[0])});continue}
+    if(!W)continue;const gr=H.grC(k),land=p&&H.land_(p.w);
+    if(!p||(land?G&&gr&&gr!==G&&weinig(H.grC,gr):p.w!==W&&(meer?H.mkP(p.w)==='?':!sg||H.mkP(p.w)!==sg)&&weinig(pw,p.w)))R.push({...x,van:p?.t||'',W,G:gr&&gr!==G?G:'',t:H.plekW(W,'')?.t||'',ub:ub(p?.w,W)})}
+  /* staat meer dan de helft ergens anders, dan is misschien de verkeerde melkstal gekozen: dan kiest de app niets vooraf */
+  const veel=Z.length>3&&R.length>Z.length/2;for(const x of R)x.veel=veel;return R.sort((a,b)=>H.nrV(a.k.nr,b.k.nr))}
+const aan=x=>ui.sl?.[x.c]??!(x.tw||x.veel);
+/* verplaatsen gaat met de gewone verplaatsing van de app, zodat locatie, groep, melkstal en register samen kloppen. Een koe die nog naar een andere stal moet blijft op de verhuislijst; alleen waar ze vandaan komt wordt bijgewerkt */
+function neem(R){const t=[...new Set(R.map(x=>x.t))],B=R.filter(x=>!x.A),g=B.filter(x=>x.G),l=B.filter(x=>!x.G),u=H.vlZ(R.filter(x=>x.A).map(x=>[x.k,H.sgV(V().sg)]));
+  if(g.length)u.push(...H.grBij(g.map(x=>x.k),get(g[0].G)));if(l.length){const[a,r]=H.vpM(l.map(x=>x.k),l[0].W,l[0].t,H.today(),{});u.push(...a,...(r?[r]:[]))}
+  const vl=get('verhuis'),N=new Map(u.map(x=>[x.id,x])),om=y=>N.has(y[0])&&y[1]!==N.get(y[0]).sg;if(vl?.l?.some(om))u.push({...vl,l:vl.l.map(y=>om(y)?H.vlN([[N.get(y[0]),y[1]]]).l[0]:y)});
+  ui.sl=null;ui.el='';H.put(u,`${R.length===1?'Koe '+R[0].k.nr:R.length+' koeien'} verplaatst${t.length===1&&t[0]?' naar '+t[0]:''}`)}
+/* de lijst op Controle */
+function eldersV(v){const R=H.lees()?[]:elders(v);if(!R.length)return'';const G=new Map,n=R.filter(aan).length,t=[...new Set(R.map(x=>x.t))],een=R.length===1;for(const x of R)(G.get(x.van)||G.set(x.van,[]).get(x.van)).push(x);
+  return`<section class="mn-sec" id="mn-el"><h2>Vergeten te verplaatsen?</h2><p>${een?'Deze koe is':`Deze ${R.length} koeien zijn`} hier gemolken, maar ${een?'staat':'staan'} in de app ergens anders.${R[0].veel?' Dat zijn er veel. Klopt de melkstal van dit bezoek?':''}</p>
+  ${[...G].map(([w,a])=>`<div><h3>${w?'Nu bij '+esc(w):'Nog geen plek'}</h3><div class="tgs gk">${a.map(x=>kn('sl',`<b>${aan(x)?'✓ ':''}${esc(x.k.nr)}</b>${x.tw?`<small>${droog(x.c)?'droog':'jongvee'}</small>`:''}`,`data-c="${esc(x.c)}" aria-pressed="${aan(x)}"`)).join('')}</div></div>`).join('')}
+  ${R.some(x=>x.ub&&aan(x))?'<p class="mut">Dit is een ander UBN. Meld de afvoer en aanvoer zelf bij RVO, voor runderen binnen 3 werkdagen.</p>':''}${kn('neem',n?`Verplaats ${n===1?'1 koe':n+' koeien'}${t.length===1&&t[0]?' naar '+esc(t[0]):''}`:'Tik aan wie hier hoort',n?'':'disabled','p mn-big')}<p class="mut">Locatie, groep en register gaan mee, met de datum van vandaag.</p></section>`}
 /* wat ze ongeveer geeft, uit de andere melking of anders haar laatst bekende melk per dag */
 function verwacht(c){const o=vind(c,1-ui.mel)?.x.k,m=get(c)?.mlk;return o?`, andere melking ${kg(o)}`:m>0&&!droog(c)?`, meestal rond ${Math.round(m*DICHT/H.conf(V().sg).mk)}`:''}
 /* de enige weg voor invoer: stand (r, i), koe en/of kg. Ook voor later, als nummer en kg van een kastje aan de melkstal komen */
@@ -81,10 +109,15 @@ const reden=k=>[k?.n,k?.t].filter(Boolean).join(': ');
 const alle=()=>{const v=V();return[...new Set([...Object.keys(v.cows),...kudde(v)])].map(c=>{const k=v.cows[c]||{},a=vind(c,0),b=vind(c,1);return{c,nr:nr(c),j:k.j,b:k.b||'',n:reden(k)||(droog(c)&&!a&&!b?'Droog':''),k1:a?.x.k,k2:b?.x.k,p1:a?where(a.r.s,a.i):'',p2:b?where(b.r.s,b.i):''}})},som=r=>r.k1==null&&r.k2==null?'':kg((r.k1||0)+(r.k2||0)),opPot=(a,b)=>(a.j||1e9)-(b.j||1e9)||H.nrV(a.nr,b.nr);
 function csv(){const q=s=>{s=String(s??'');if(/^[=+@-]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'},v=V();
   return[['Datum','Stal','Potje','Barcode','Koe','Melking 1 kg','Melking 2 kg','Totaal kg','Plaats melking 1','Plaats melking 2','Opmerking'],...alle().sort(opPot).map(r=>[v.date,stN(v),r.j??'',r.b,r.nr,kg(r.k1),kg(r.k2),som(r),r.p1,r.p2,r.n])].map(r=>r.map(q).join(';')).join('\r\n')}
+/* de pdf: per potje de koe, kg en opmerking, en daaronder wie geen potje heeft en waarom */
+function pdf(){const v=V(),A_=alle().sort(opPot),T=A_.filter(r=>r.j||r.k1!=null||r.k2!=null),bc=T.some(r=>r.b),X=bc?[0,45,120,180,240,295,395]:[0,45,120,180,240,295],rij=(s,c)=>[s,c.map((t,i)=>[X[i],t])],z=bc?c=>c:c=>c.filter((_,i)=>i!==5),G=new Map,wie=[H.fd(v.date,1),stN(v)].filter(Boolean).join(', ');
+  for(const r of A_)if(!T.includes(r)){const k=r.n||(r.p1||r.p2?'Nog geen kg':'Niet gezien');(G.get(k)||G.set(k,[]).get(k)).push(r.nr)}
+  const mel=v.m.map((m,i)=>{const x=m.r.flatMap(r=>r.st).filter(Boolean);return['t',`Melking ${i+1}: `+(x.length?[m.a?m.a+(m.e?' tot '+m.e:''):'',x.length+(x.length===1?' koe':' koeien'),H.nf(x.reduce((t,y)=>t+(y.k||0),0),1)+' kg',v.s[i]?'':'geen monster'].filter(Boolean).join(', '):'niet ingevuld')]});
+  H.pdf(`monstername-${v.date}.pdf`,'Monstername',[['b',wie],...mel,['t',`Rek van ${v.cols} bij ${v.rows} potjes`],...(T.length?[rij('c',z(['Potje','Koe','Melking 1','Melking 2','Totaal kg','Barcode','Opmerking'])),...T.map(r=>rij('r',z([r.j??'',r.nr,kg(r.k1),kg(r.k2),som(r),r.b,r.n])))]:[]),...(G.size?[['h','Zonder potje'],...[...G].map(([k,a])=>['t',`${k}: ${a.sort(H.nrV).join(', ')}`])]:[])],'Monstername '+wie)}
 const stN=v=>H.stN(stal(v.sg))||v.sn||'';
 
 /* waar je bent. f is wat de app nu vraagt: cow, kg, pot, done (al klaar) of klaar (de hele kant) */
-function focus(s,i,f){const x=rnd(s).st[i];ui.sel={s,i};ui.f=f||(!x?'cow':x.k==null?'kg':!x.d?'pot':'done');ui.buf='';ui.conf=0;ui.msg=''}
+function focus(s,i,f){const x=rnd(s).st[i];ui.sel={s,i};ui.f=f||(!x?'cow':x.k==null?'kg':!x.d?'pot':'done');ui.buf='';ui.conf=0;ui.msg='';ui.el=''}
 function nextOpen(s,from=-1){const st=rnd(s).st;for(let k=1;k<=st.length;k++){const i=(from+k)%st.length;if(st[i]&&(!st[i].d||st[i].k==null))return i}return-1}
 function goOpen(s,from){const i=nextOpen(s,from),e=V().reg==='ja'&&from>=0?rnd(s).st.findIndex((x,k)=>k>from&&!x):-1;if(i>=0)focus(s,i);else if(e>=0)focus(s,e);else{ui.sel={s,i:null};ui.f='klaar';ui.buf='';ui.msg='';stuur()}}
 function goStart(){const S=sides(V()),s=S.find(s=>nextOpen(s)>=0)||S[0],i=nextOpen(s);if(i>=0)return focus(s,i);const e=rnd(s).st.findIndex(x=>!x);focus(s,e<0?0:e)}
@@ -100,7 +133,7 @@ function ok(){const{s,i}=ui.sel,r=rnd(s);
     const w=kgCheck(x.c,n);if(w&&ui.conf!==n){ui.conf=n;ui.msg=w;return}
     invoer(r,i,{k:n});if(r.st[i].d)goOpen(s,i);else focus(s,i)}}
 function zet(c){const{s,i}=ui.sel,r=rnd(s),was=r.st[i],u=invoer(r,i,{c});if(u.err){ui.msg=u.err;ui.buf='';return}
-  if(was||V().reg==='ja')focus(s,i);else{const n=r.st.findIndex((x,k)=>k>i&&!x);if(n<0)goOpen(s,-1);else focus(s,n)}ui.msg=u.warn||''}
+  if(was||V().reg==='ja')focus(s,i);else{const n=r.st.findIndex((x,k)=>k>i&&!x);if(n<0)goOpen(s,-1);else focus(s,n)}ui.msg=u.warn||'';ui.el=u.el||''}
 function toets(k){if(ui.conf&&k!=='del')ui.buf='';if(k==='del')ui.buf=ui.buf.slice(0,-1);else if(k===','){if(ui.f==='kg'&&!ui.buf.includes(','))ui.buf=(ui.buf||'0')+','}else if(ui.buf.length<(ui.f==='kg'?5:12))ui.buf+=k;ui.conf=0;ui.msg=''}
 
 /* tekenen */
@@ -111,9 +144,11 @@ function plan(v,get_,hd,proef){
       const in_=`<small>${no(v,s,i)}</small>${x?`<u class="t ${q.length>5?'g':''}">${esc(q)}</u><em>${x.k!=null?kg(x.k)+' kg':part(x)?kg(part(x))+' +':''}${j?'<br>potje '+j+(x.d?' ✓':''):''}</em>`:'<span></span><em></em>'}`;
       return proef?`<div class="mn-s">${in_}</div>`:`<button type="button" class="mn-s ${x?.d?'ok':''} ${sel?'sel':''}" data-a="mn" data-m="stand" data-s="${s}" data-i="${i}" ${sel?'aria-current="true"':''} aria-label="${NM[s]} stand ${no(v,s,i)}${x?', koe '+esc(q):', leeg'}${x?.d?', klaar':''}">${in_}</button>`}).join('')}</div></div>`},a=sides(v);
   return`<div class="mn-sides ${v.type}${a.length===1?' een':''}">${a.map(side).join('<div class="mn-put">Put</div>')}</div>`}
+/* een tik bij de koe. Het melken wacht er niet op: met het volgende nummer verder gaan kan gewoon */
+function hier(c){const e=c&&!H.lees()&&elders().find(x=>x.c===c&&x.A&&!x.veel);return e?`<div class="mn-el" role="status"><span>Koe ${esc(nr(c))} ${e.van?'staat in de app bij '+esc(e.van):'heeft in de app nog geen plek'}.</span>${kn('neem1','Verplaats hierheen',`data-c="${esc(c)}"`)}</div>`:''}
 const K=k=>kn('key',k,`data-k="${k}"`);
 function dock(){
-  const v=V(),{s,i}=ui.sel,r=rnd(s),x=i!=null?r.st[i]:null,msg=ui.msg?`<p class="${ui.msg.includes(' onthouden voor')?'mn-i':'err'}" role="alert">${esc(ui.msg)}</p>`:'',at=i!=null?where(s,i):'',q=x?esc(nr(x.c)):'',c=x&&v.cows[x.c]||{};
+  const v=V(),{s,i}=ui.sel,r=rnd(s),x=i!=null?r.st[i]:null,msg=ui.msg?`<p class="${ui.msg.includes(' onthouden voor')?'mn-i':'err'}" role="alert">${esc(ui.msg)}</p>`:hier(ui.el||(ui.f==='done'&&x?x.c:'')),at=i!=null?where(s,i):'',q=x?esc(nr(x.c)):'',c=x&&v.cows[x.c]||{};
   const hd=(a,b,z='')=>`<div class="mn-hd"><b>${a}${b?`<br><span class="mut">${b}</span>`:''}</b>${z}</div>`,val=h=>`<span class="mn-val">${h||'&nbsp;'}</span>`;
   const keys=(a,b)=>`<div class="mn-keys">${['1','2','3'].map(K).join('')}${kn('key','⌫','data-k="del" aria-label="Wis cijfer"')}${['4','5','6'].map(K).join('')}${a}${['7','8','9'].map(K).join('')}${kn('ok','OK','','p ok')}${b}${K('0')}</div>`;
   if(H.lees())return hd(at||NM[s],x?[`koe ${q}`,x.k!=null?kg(x.k)+' kg':'nog geen kg',c.j?'potje '+c.j:'',esc(reden(c))].filter(Boolean).join(', '):'leeg')+'<p class="mut">Je kijkt mee. Wijzigen kan hier niet.</p>';
@@ -124,7 +159,7 @@ function dock(){
   if(ui.f==='kg')return`${hd(at+' · koe '+q,`kg melk${verwacht(x.c)}`,(part(x)?`<span class="mn-pl">${kg(part(x))} +</span>`:'')+val(esc(ui.buf)||(x.k!=null?`<span class="mut">${kg(x.k-part(x))}</span>`:'')))}${msg}${v.reg==='ja'&&!part(x)?'':`<div class="mn-lk">${kn('trap','Afgetrapt, teller op 0')}${part(x)?kn('trap0','Wis '+kg(part(x))):''}</div>`}${keys(kn('f','Koe fout','data-f="cow"','sm'),K(','))}`;
   if(ui.f==='pot'){const per=v.cols*v.rows,rk=Math.floor((c.j-1)/per),p=(c.j-1)%per,eerst=vind(x.c,1-ui.mel),vol=new Set;v.m.forEach((m,a)=>v.s[a]&&m.r.forEach(q=>q.st.forEach(y=>y?.d&&v.cows[y.c]?.j&&vol.add(v.cows[y.c].j))));
     return`${hd(`${at} · koe ${q} · ${kg(x.k)} kg`,`${eerst?.x.d&&v.s[1-ui.mel]?'Zelfde potje':'Nieuw potje'}: rek ${rk+1}, rij ${Math.floor(p/v.cols)+1}, plek ${p%v.cols+1}`,val(c.j))}${msg}
-    <div class="mn-rek" style="grid-template-columns:repeat(${v.cols},minmax(0,1fr))" role="img" aria-label="Potje ${c.j}">${Array.from({length:per},(_,k)=>{const n=rk*per+k+1;return`<i class="${n===c.j?'x':vol.has(n)?'f':''}">${n===c.j||v.cols<=10?n:''}</i>`}).join('')}</div>
+    <div class="mn-rek${v.rows>6?' h':''}" style="grid-template-columns:repeat(${v.cols},minmax(0,1fr))" role="img" aria-label="Potje ${c.j}">${Array.from({length:per},(_,k)=>{const n=rk*per+k+1;return`<i class="${n===c.j?'x':vol.has(n)?'f':''}">${n===c.j||v.cols<=10?n:''}</i>`}).join('')}</div>
     ${kn('potok','Zit in potje '+c.j,'','p mn-big')}<div class="mn-lk">${kn('scan','Scan potje',`data-c="${esc(x.c)}"`)}${kn('jar','Ander potje')}${kn('f','Kg fout','data-f="kg"')}${kn('f','Koe fout','data-f="cow"')}</div>`}
   return`${hd(at+' · koe '+q,`Klaar: ${kg(x.k)} kg${c.j?', potje '+c.j:''}`)}${msg}<div class="row">${kn('f','Koe wijzigen','data-f="cow"')}${kn('f','Kg wijzigen','data-f="kg"')}${c.j&&v.s[ui.mel]?kn('f','Potje bekijken','data-f="pot"'):''}${kn('cow','Opmerking',`data-c="${esc(x.c)}"`)}</div>${kn('verder','Verder','','p mn-big')}`}
 
@@ -145,9 +180,10 @@ function setupV(){const d=D,S=H.stallen(),vastL=d.edit&&V().m.some(has),in_=(k,t
 const proef=()=>plan({...D,cows:{}},()=>[],s=>`<div class="mn-sh"><span>${NM[s]}</span></div>`,1);
 function leesF(){const d=D;if(!d||!$('#mn-sf'))return;for(const k of['date','type','top','num','reg'])if($('#mn-'+k))d[k]=$('#mn-'+k).value;for(const[k,a,b]of[['L',1,80],['R',0,80],['cols',1,20],['rows',1,20]])if($('#mn-'+k))d[k]=Math.max(a,Math.min(b,parseInt($('#mn-'+k).value)||0));if($('#mn-s1')){d.s1=$('#mn-s1').checked;d.s2=$('#mn-s2').checked}}
 const miVan=g=>g?stal(g)?.mi:H.set().mi;
-function kiesStal(g){const m=miVan(g);D={...D,...MI,...m,sg:g,eigen:!!m,bekend:true}}
+/* rk: bewaard sinds het rek standaard 10 bij 10 is. 10 bij 5 van daarvoor was de oude standaard en gaat mee naar de nieuwe */
+function kiesStal(g){const m=miVan(g);D={...D,...MI,...m,...(m&&!m.rk&&m.cols===10&&m.rows===5?{rows:MI.rows}:{}),sg:g,eigen:!!m,bekend:true}}
 /* de indeling van de melkstal hoort bij de stal, zodat je hem maar een keer invult */
-function miZet(d){const{type,L,R,top,num,reg,cols,rows}=d,mi={type,L,R,top,num,reg,cols,rows};if(JSON.stringify(miVan(d.sg))===JSON.stringify(mi))return;const s={...H.set(),id:'inst',k:'inst'};if(d.sg&&stal(d.sg))s.st=s.st.map(x=>x.id===d.sg?{...x,mi}:x);else s.mi=mi;H.write([s])}
+function miZet(d){const{type,L,R,top,num,reg,cols,rows}=d,mi={type,L,R,top,num,reg,cols,rows,rk:1};if(JSON.stringify(miVan(d.sg))===JSON.stringify(mi))return;const s={...H.set(),id:'inst',k:'inst'};if(d.sg&&stal(d.sg))s.st=s.st.map(x=>x.id===d.sg?{...x,mi}:x);else s.mi=mi;H.write([s])}
 function bezoekV(){const v=V(),tab=(t,k)=>kn('tab',t,`data-t="${k}" aria-pressed="${ui.view===k}"`);
   return`<div class="mnp"><div class="mn-h"><div class="mn-t">${kn('home','‹','aria-label="Alle bezoeken"')}<div><h1>${H.fd(v.date,1)}${stN(v)?', '+esc(stN(v)):''}</h1><small id="mn-sy">${sync()}</small></div>${H.lees()?'':kn('undo','↶',`aria-label="Maak ongedaan" ${undo.length?'':'disabled'}`)}</div>
   <div class="mn-n">${[0,1].map(i=>kn('mel','Melk '+(i+1),`data-i="${i}" aria-label="Melking ${i+1}" aria-pressed="${ui.mel===i}"`)).join('')}<i></i>${tab('Stal','stal')+tab('Lijst','lijst')+tab('Controle','check')}</div></div>
@@ -156,10 +192,11 @@ function bezoekV(){const v=V(),tab=(t,k)=>kn('tab',t,`data-t="${k}" aria-pressed
 const rijen=()=>{const q=ui.q||'';return alle().filter(r=>!q||r.nr.includes(q)||String(r.j)===q).sort(ui.sort==='c'?(a,b)=>H.nrV(a.nr,b.nr):opPot).map(r=>`<tr><td>${kn('cow',`<u class="t">${esc(r.nr)}</u>${r.n?` <small class="mut">${esc(r.n)}</small>`:''}`,`data-c="${esc(r.c)}"`,'mn-r')}<td>${r.j??''}<td>${kg(r.k1)}<td>${kg(r.k2)}<td><b>${som(r)}</b></tr>`).join('')||'<tr><td colspan="5">Geen koeien gevonden.</td></tr>'};
 function checkV(v){const a=issues(v),c=v.m.map(m=>{const x=m.r.flatMap(r=>r.st).filter(Boolean);return[x.length,x.reduce((t,y)=>t+(y.k||0),0)]}),un=a.filter(x=>x[3]).length,le=H.lees();
   return`<div><h2>${a.length?`${a.length} ${a.length===1?'punt':'punten'} open`:v.m.some(has)?'Alles compleet':'Nog geen koeien ingevuld'}</h2><p class="mut">${c.map(([n,k],i)=>`Melking ${i+1}: ${n} ${n===1?'koe':'koeien'}, ${H.nf(k,1)} kg.`).join(' ')}</p></div>
+  ${eldersV(v)}
   ${a.length?`<div>${a.map(([k,t,i])=>`<div class="it"><div><b><u class="t">${esc(nr(k))}</u></b> ${esc(t)}</div>${i!=null?kn('goto','Ga naar',`data-c="${esc(k)}" data-i="${i}"`):le?'':kn('cow','Reden',`data-c="${esc(k)}"`)}</div>`).join('')}</div>`:''}${a.some(x=>x[2]==null)&&!le?'<p class="mut">Een reden hoeft niet. Het is alleen handig als je later wilt weten waarom een koe mist.</p>':''}${un>1&&!le?`<div>${kn('droog',`Zet bij alle ${un} niet geziene koeien Droog als reden`)}</div>`:''}
   ${v.m.every(has)&&!le?`<section class="mn-sec"><h2>Melk per koe</h2><p class="mut">Neem de kg van dit bezoek over voor de brok per koe. Je ziet eerst wat er verandert.</p>${kn('melk','Melk per koe bijwerken')}</section>`:''}
   <section class="mn-sec"><h2>Melktijden</h2><div class="g2">${[0,1].map(i=>['a','e'].map(k=>`<label>Melking ${i+1} ${k==='a'?'begin':'eind'}<input type="time" id="mn-t${i}${k}" value="${esc(v.m[i][k]||'')}" ${le?'disabled':''}></label>`).join('')).join('')}</div></section>
-  <section class="mn-sec"><h2>Gegevens meenemen</h2><p class="mut">Dit gaat niet vanzelf naar CRV.</p><div class="row">${kn('csv','Download CSV')}${kn('copy','Kopieer lijst')}${le?'':kn('edit','Bezoek aanpassen')}</div></section>`}
+  <section class="mn-sec"><h2>Gegevens meenemen</h2><p class="mut">Dit gaat niet vanzelf naar CRV.</p><div class="row">${v.m.some(has)?kn('pdf','Pdf maken','','p'):''}${kn('csv','Download CSV')}${kn('copy','Kopieer lijst')}${le?'':kn('edit','Bezoek aanpassen')}</div></section>`}
 let hoog=0;
 function html(){laad();cur=null;hoog=$('.mn-plan')?.scrollTop||0;const rol=$('.mn-rol');bord=rol&&rol.dataset.v===ui.view?rol.scrollTop:0;
   if(ui.view==='setup'&&(!D||H.lees()))ui.view=ui.id?'stal':'home';if(!['home','setup'].includes(ui.view)&&!V())ui=leeg();
@@ -226,9 +263,10 @@ const A={
   del(d){const b=item(d.id);show(`<div class="f0"><h2>Bezoek van ${H.fd(b.d,1)} wissen?</h2><p>Alle nummers, kg en potjes van dit bezoek verdwijnen. Dat kan niet terug.</p><div class="row">${kn('del2','Ja, wissen',`data-id="${esc(d.id)}"`,'r')}<button type="button" data-a="dicht">Annuleren</button></div></div>`);return 1},
   del2(d){dlg.close();if(H.lees())return;for(const x of[...items('mg').filter(g=>g.b===d.id),item(d.id)])if(x)weg_(x.id);undo=[];bewaar();stuur(true)},
   droog(){wijzig(()=>issues().filter(x=>x[3]).forEach(([c])=>cow(c).n='Droog'))},
+  sl(d){const x=elders().find(x=>x.c===d.c);if(x)ui.sl={...ui.sl,[d.c]:!aan(x)}},neem(){const R=elders().filter(aan);if(R.length){neem(R);return 1}},neem1(d){const R=elders().filter(x=>x.c===d.c);if(R.length){neem(R);return 1}},
   melk(){melkD();return 1},melkok(){const{R}=melkR(),d=V().date;dlg.close();if(R.length)H.put(R.map(({k,l})=>({...get(k.id),mlk:l,mlkd:d})),`Melk van ${R.length} ${R.length===1?'koe':'koeien'} bijgewerkt`);return 1},
   copy(){navigator.clipboard.writeText(csv().replace(/;/g,'\t').replace(/"/g,'')).then(()=>H.toast('Lijst gekopieerd',false),()=>H.toast('Kopiëren lukt hier niet',false));return 1},
-  csv(){H.bewaarF(`monstername ${V().date}.csv`,'\ufeff'+csv(),'text/csv');return 1}};
+  pdf(){pdf();return 1},csv(){H.bewaarF(`monstername ${V().date}.csv`,'\ufeff'+csv(),'text/csv');return 1}};
 function act(d){laad();cur=null;if(A[d.m]?.(d)!==1)H.render()}
 document.addEventListener('submit',e=>{const f=e.target;if(!/^mn-/.test(f.id))return;e.preventDefault();cur=null;const c=f.dataset.c;
   if(f.id==='mn-sf'){leesF();const d=D;if(!/^\d{4}-\d\d-\d\d$/.test(d.date))return $('#mn-date').focus();if(d.type==='d')d.R=0;
