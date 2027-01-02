@@ -5,7 +5,7 @@ const WORTEL=path.join(__dirname,'..'),MIME={'.html':'text/html','.js':'text/jav
 test('telefoons krijgen na elke samenvoeging de nieuwe versie',async({browser})=>{
   const map=fs.mkdtempSync(path.join(os.tmpdir(),'versie-')),lees=f=>fs.readFileSync(path.join(map,f),'utf8'),zet=(f,t)=>fs.writeFileSync(path.join(map,f),t);
   const git=(...a)=>execFileSync('git',['-c','user.name=t','-c','user.email=t@t','-c','commit.gpgsign=false',...a],{cwd:map});
-  for(const f of['index.html','app.js','config.js','pwa.js','style.css','manifest.webmanifest','sw-app.js','icons','fonts','lib','gereedschap'])fs.cpSync(path.join(WORTEL,f),path.join(map,f),{recursive:true});
+  for(const f of['index.html','app.js','monster.js','config.js','pwa.js','style.css','manifest.webmanifest','sw-app.js','icons','fonts','lib','gereedschap'])fs.cpSync(path.join(WORTEL,f),path.join(map,f),{recursive:true});
   const samenvoegen=t=>{zet('config.js',lees('config.js')+`\nwindow.proef='${t}';`);git('add','-A');git('commit','-qm',t);return execFileSync('sh',['gereedschap/versie.sh'],{cwd:map}).toString().trim()};
   git('init','-q');zet('sw.js',"const VERSIE='39';\n"+lees('sw-app.js'));git('add','-A');git('commit','-qm','oud');
   /* net als GitHub Pages: tien minuten bewaren in de browser */
