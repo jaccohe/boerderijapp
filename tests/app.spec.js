@@ -735,6 +735,28 @@ test('kuil wijzigen: telt verder vanaf vandaag, en oude maten blijven kloppen',a
   await open('a');await p.fill('#f-ton','80');await ok();expect((await K()).a).toMatchObject({ton:80,t0:100,d:dagen(0)});
   await open('b');await p.locator('#f-use').check();await ok();expect((await K()).b).toMatchObject({ton:60,d:dagen(0),use:true});
   await open('c');await expect(p.locator('#f-b2')).toHaveValue('6');await expect(p.locator('#f-l')).toHaveValue('38,3');await ok();expect((await K()).c).toMatchObject({l:40,b2:6,d:dagen(-10)});expect(p.fout).toEqual([])});
+/* rantsoenen koppelen: stallen heten net anders dan in de pdf, en groepen kunnen een eigen rantsoen hebben */
+const rv_=(id,t,x={})=>({...rant,id,t,hand:false,...x}),rvK=(nr,x)=>({...koe(nr),...x}),rvD=(...l)=>[{id:'inst',k:'inst',mod:{vee:1},st:[{id:'o',t:'Stal Oost 2'},{id:'w',t:'Stal West'}],u:1},{id:'va',k:'groep',t:'Vaarzen',n:4,w:'',log:[],u:1},
+  ...[1,2,3].map(i=>rvK(i,{mlk:30,sg:'o',...(i===3?{gr:'va'}:{})})),...[4,5].map(i=>rvK(i,{mlk:28,sg:'w'})),rvK(6,{dr:'2026-12-20'}),...l];
+test('rantsoen: zien en kiezen voor welke stal of groep het is',async({browser})=>{
+  const p=await nieuw(browser,null,null,rvD(rv_('ra','Melkgevend 2 oost'),rv_('rb','Mengsel B'),rv_('rc','Zelf geteld',{hand:true,nu:77}))),R=async t=>(await soort(p,'rant')).find(x=>x.t===t),m=p.locator('main'),open=async t=>{await m.locator('[data-a="rkies"]',{hasText:t}).click();await m.locator('[data-a="rvoor"]').click()},vak=t=>p.locator('#rvf label',{hasText:t}).locator('input'),op=()=>p.locator('#rvf button.p').click();
+  await p.locator('#n [data-t="voer"]').click();await m.locator('[data-a="rkies"]',{hasText:'oost'}).click();await expect(m).toContainText('Voor Stal Oost 2');
+  await m.locator('[data-a="rkies"]',{hasText:'Mengsel B'}).click();await expect(m).toContainText('Nog niet gekoppeld');await foto(p,'rv-leeg');
+  /* een stal en een groep met losse dieren erbij: 2 koeien in West, koe 3 en 4 dieren zonder nummer */
+  await open('Mengsel B');await expect(p.locator('#rvf label',{hasText:'Stal Oost 2'})).toContainText('nu bij Melkgevend 2 oost');await vak('Stal West').check();await vak('Vaarzen').check();await foto(p,'rv-kiezen');await op();
+  await expect(m).toContainText('Voor Stal West, Vaarzen');expect((await R('Mengsel B')).nu).toBe(7);await foto(p,'rv-klaar');
+  /* koe 3 telt niet meer bij haar stal */expect((await R('Melkgevend 2 oost')).nu).toBe(2);
+  /* zelf ingevuld blijft staan, tot je het laat meelopen */
+  await open('Zelf geteld');await vak('Droge koeien').check();await op();expect((await R('Zelf geteld')).nu).toBe(77);await m.locator('[data-a="rtel"]').click();expect((await R('Zelf geteld')).nu).toBe(1);
+  /* los maken, en in een andere stal kiezen haalt hem bij de eerste weg */
+  await open('Mengsel B');await vak('Vaarzen').uncheck();await vak('Stal Oost 2').check();await op();expect((await R('Mengsel B')).nu).toBe(5);await m.locator('[data-a="rkies"]',{hasText:'Melkgevend 2 oost'}).click();await expect(m).toContainText('Nog niet gekoppeld');
+  await open('Mengsel B');await vak('Stal West').uncheck();await op();expect((await R('Mengsel B')).nu).toBe(3);await expect(m).not.toContainText('Stal West');
+  expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(p.fout).toEqual([])});
+test('rantsoen koppelen zonder melkstallen, en brok volgens het rantsoen van de groep',async({browser})=>{
+  const l=rvD(rv_('ra','Mengsel A'),rv_('rb','Mengsel B',{r:rant.r.map(x=>({...x,kg:x.kg/2}))})).map(x=>x.id==='inst'?{...x,st:[]}:x.k==='koe'?{...x,sg:''}:x),p=await nieuw(browser,null,null,l),m=p.locator('main'),kies=async(r,t)=>{await m.locator('[data-a="rkies"]',{hasText:r}).click();await m.locator('[data-a="rvoor"]').click();await p.locator('#rvf label',{hasText:t}).locator('input').check();await p.locator('#rvf button.p').click()};
+  await p.locator('#n [data-t="voer"]').click();await kies('Mengsel A','Alle melkkoeien');await kies('Mengsel B','Vaarzen');const R=await soort(p,'rant');expect(R.map(x=>[x.t,x.nu]).sort()).toEqual([['Mengsel A',4],['Mengsel B',5]]);
+  await m.locator('[data-a="vsel"][data-v="curve"]').click();const nd=async nr=>parseFloat((await m.locator('.bl .br',{has:p.locator('u',{hasText:new RegExp('^'+nr+'$')})}).locator('span').nth(1).innerText()).replace(',','.'));expect(await nd(3)).toBeGreaterThan(await nd(1));expect(p.fout).toEqual([])});
+
 test('kuilen uit een lijst: geen dieren invullen, het rantsoen vult ze aan',async({browser})=>{
   const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},u:1},rant]);await naarK(p);await p.locator('[data-a="haal"]').click();await p.fill('#h-p','Naam;Ton;DS\nKuil 1e snede;120;41\nLuzerne;30;45');await p.locator('[data-a="hplak"]').click();await p.locator('[data-a="hneem"]').click();
   const K=Object.fromEntries((await soort(p,'kuil')).map(x=>[x.t,[x.n,x.kg]]));expect(K).toEqual({'Kuil 1e snede':[100,8],Luzerne:[null,null]});expect(p.fout).toEqual([])});
