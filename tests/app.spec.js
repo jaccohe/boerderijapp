@@ -738,6 +738,21 @@ test('kuil wijzigen: telt verder vanaf vandaag, en oude maten blijven kloppen',a
 test('kuilen uit een lijst: geen dieren invullen, het rantsoen vult ze aan',async({browser})=>{
   const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},u:1},rant]);await naarK(p);await p.locator('[data-a="haal"]').click();await p.fill('#h-p','Naam;Ton;DS\nKuil 1e snede;120;41\nLuzerne;30;45');await p.locator('[data-a="hplak"]').click();await p.locator('[data-a="hneem"]').click();
   const K=Object.fromEntries((await soort(p,'kuil')).map(x=>[x.t,[x.n,x.kg]]));expect(K).toEqual({'Kuil 1e snede':[100,8],Luzerne:[null,null]});expect(p.fout).toEqual([])});
+
+test('voer uit het rantsoen aan een bestaande kuil koppelen',async({browser})=>{
+  const k=(id,t,x)=>({id,k:'kuil',t,s:'m',op:'s',ds:35,ton:60,t0:60,d:dagen(-10),use:true,n:null,kg:null,u:1,...x}),p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},u:1},{...rant,r:rant.r.map(x=>x.t==='Maïskuil'?{...x,t:'Maïs Veldkamp (2026)'}:x)},{...rant,id:'r2',t:'Vaarzen',n:20,nu:20,r:[rant.r[0]]},k('a','Achter de schuur'),k('b','Veldkamp oogst',{ton:80}),k('c','Voorjaar gras',{s:'g'}),k('leeg','Oude maïs',{ton:10,n:100,kg:50})]),K=async()=>Object.fromEntries((await soort(p,'kuil')).map(x=>[x.id,x]));
+  const rij=p.locator('.kuil .it',{hasText:'Maïs Veldkamp'}),open=async()=>{await p.locator('#n [data-t="voer"]').click();await p.locator('[data-a="vsel"][data-v="rant"]').click();if(!await rij.isVisible())await p.locator('summary',{hasText:'Voederwaarde en voorraad'}).click()};
+  await open();await rij.getByRole('button',{name:'Voorraad invullen'}).click();const l=p.locator('#dlg .vk');await expect(l).toHaveCount(4);await expect(l.first()).toContainText('Veldkamp oogst');await expect(l.first()).toContainText('lijkt hierop');await expect(l.last()).toContainText('Nieuwe kuil');await foto(p,'kies-partij');
+  await l.last().click();await expect(p.locator('#f-t')).toHaveValue('Maïs Veldkamp (2026)');await p.locator('#dlg [data-a="dicht"]').first().click();
+  await rij.getByRole('button').click();await l.first().click();let q=await K();expect(q.b).toMatchObject({al:['maisveldkamp'],n:100,kg:3.5,ton:80,d:dagen(0)});expect(q.a.al).toBeUndefined();
+  await open();await expect(rij).toContainText('Veldkamp oogst, op');await foto(p,'kies-na');
+  /* toch een andere: de eerste telt niet meer af en houdt wat er ligt */
+  await rij.getByRole('button',{name:'Andere kuil'}).click();await expect(l.first()).toContainText('nu gekozen');await l.nth(1).click();q=await K();expect(q.b).toMatchObject({al:[],n:null,kg:null,ton:80});expect(q.a).toMatchObject({al:['maisveldkamp'],n:100,kg:3.5});
+  await p.reload();await open();await expect(rij).toContainText('Achter de schuur, op');
+  /* een nieuwe kuil met de naam uit het rantsoen neemt het over */
+  await rij.getByRole('button',{name:'Andere kuil'}).click();await l.last().click();await p.fill('#f-ton','30');await p.locator('#ff button.p').click();q=await K();expect(q.a).toMatchObject({n:null,kg:null,ton:60});expect(Object.values(q).find(x=>x.ton===30)).toMatchObject({n:100,kg:3.5});
+  /* wisselen tussen rantsoenen blijft werken naast het kiezen van een kuil */
+  const R=p.locator('.chips [data-id="r2"]');await p.locator('[data-a="vsel"][data-v="rant"]').click();await R.click();await expect(p.locator('#dlg')).toBeHidden();await expect(R).toHaveAttribute('aria-pressed','true');await expect(p.locator('section.kuil h2')).toHaveText('Vaarzen');expect(p.fout).toEqual([])});
 test('werk noteren is weg, gedaan werk blijft te zien en komt van de werkkaart',async({browser})=>{
   const p=await kaart(browser,[vlak('Noord',0,0,200,200),{id:'w1',k:'werk',pid:'Noord',s:'Mest uitrijden',d:'2026-05-01',hv:25,eh:'m³',u:5},{id:'o1',k:'opdr',s:'Maaien',eh:'',d:'2026-06-01',pp:[['Noord',null]],u:5}]);
   await tikOp(p,'Noord');await expect(p.locator('#pn .row button')).toHaveText(['×','Meer info','Wijzigen']);await p.evaluate(()=>{const b=document.createElement('button');b.dataset.a='open';b.dataset.id='o1';document.querySelector('main').append(b);b.click();b.remove()});await p.locator('[data-a="ook"]').click();
