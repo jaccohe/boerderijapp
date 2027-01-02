@@ -1025,6 +1025,32 @@ test('vandaag: in een verdeeld stuk land de draden om het deel van vandaag',asyn
   const p=await nieuw(browser,null,null,hulpD(gr_('kop','Kopland',0,0,400,300)));await zomer(p);await weKies(p,'nnw',['kop']);await p.locator('[data-a="wekaf"]').click();await p.locator('[data-a="kaok"]').click();await weDicht(p);
   const A=(await lokaal(p)).filter(x=>!x.del),g=A.find(x=>x.k==='groep');for(const[d,t,n]of[['2026-07-08','Draad verzetten naar Kopland C','0 van 2 staan'],['2026-07-10','Draad verzetten naar Kopland A','0 van 2 staan']]){
     const q=await nieuw(browser,null,null,A.map(x=>x===g?{...g,w:'kop',wt:'Kopland A',d}:x));await zomer(q);await naarV(q);await expect(q.locator('main')).toContainText(t);await foto(q,'dr-nnw'+d.slice(-2));await q.locator('main [data-a="pz"]').click();await expect(q.locator('#pz-n')).toContainText(n);expect(q.fout).toEqual([]);await q.context().close()}});
+const WU=(x={},...r)=>[{id:'inst',k:'inst',mod:{vee:1},u:1},...['a','b','c','d'].map((i,n)=>gr_(i,'Kamp '+(n+1),n*110,0,100,200)),mk({w:'a',wt:'Kamp 1',d:'2026-04-15',n:60,wm:{t:'nnw',w:['a','b','c','d'],m:[],n:1,s:'2026-04-15'},...x}),...r];
+test('weide-uren: tellen zonder invoer, met de gewone tijd in te stellen en een afwijkende dag met een tik',async({browser})=>{
+  const p=await nieuw(browser,null,null,WU());await zomer(p);await weW(p);const D=p.locator('#dlg'),wu=async()=>(await soort(p,'groep'))[0].wu;
+  /* 15 april tot en met 10 juli is 87 dagen van 7 uur */
+  await expect(p.locator('.wuk')).toContainText('Weide-uren 2026609 uur87 dagen');await foto(p,'wu-weiden');await p.locator('.wuk').click();await expect(D.locator('.wug')).toContainText('609 uur in 2026');await expect(D).toContainText('87 van 120 dagen');await expect(D).toContainText('nog 111');await foto(p,'wu-o');
+  await D.locator('[data-d="2026-07-08"]').click();await expect(D.locator('#wu-d')).toContainText('7 uur buiten');await D.locator('#wu-d').getByText('Binnen',{exact:true}).click();await expect(D.locator('.wug')).toContainText('602 uur in 2026');await expect(D.locator('.wug')).toContainText('86 dagen');expect((await wu()).a).toEqual({'2026-07-08':0});
+  await D.locator('#wu-d').getByText('Buiten',{exact:true}).click();await expect(D.locator('.wug')).toContainText('609 uur');expect((await wu()).a).toEqual({});
+  /* de eerste keer geldt de tijd voor alle dagen, later vanaf vandaag */
+  await D.getByRole('button',{name:'Half uur meer',exact:true}).click();await D.getByRole('button',{name:'Half uur meer',exact:true}).click();await D.getByRole('button',{name:'Opslaan'}).click();await expect(D.locator('.wug')).toContainText('696 uur');
+  await D.getByRole('button',{name:'Dag en nacht'}).click();await D.getByRole('button',{name:'Geldt vanaf vandaag'}).click();await expect(D.locator('.wug')).toContainText('704 uur');
+  for(const w of[320,412]){await p.setViewportSize({width:w,height:800});expect(await p.evaluate(()=>{const d=document.querySelector('#dlg');return d.scrollWidth<=d.clientWidth})).toBe(true)}
+  await foto(p,'wu-o2');await D.locator('[data-a="wum"]').first().click();await expect(D.locator('h3').filter({hasText:'juni 2026'})).toBeVisible();await D.locator('[data-d="2026-06-01"]').click();await D.getByText('Buiten sinds deze dag').click();await expect(D.locator('.wug')).toContainText('40 dagen');
+  /* op Vandaag met een tik binnen, en weer terug */
+  await weDicht(p);await naarV(p);await expect(p.locator('.wuv')).toContainText('Vandaag ongeveer 16 uur buiten');await foto(p,'wu-vd');await p.getByRole('button',{name:'Blijven binnen'}).click();await expect(p.locator('.wuv')).toContainText('Vandaag binnen');await p.getByRole('button',{name:'Toch buiten'}).click();await expect(p.locator('.wuv')).toContainText('16 uur');expect(p.fout).toEqual([])});
+test('weide-uren: naar binnen sluit de periode, weer naar buiten begint een nieuwe, en verdelen of een andere methode telt door',async({browser})=>{
+  const p=await nieuw(browser,null,null,WU({},{id:'pl',k:'plek',t:'Ligboxenstal',u:1},{id:'jv',k:'groep',t:'Pinken',n:20,w:'d',wt:'Kamp 4',d:'2026-07-01',log:[],u:1}));await zomer(p);const g=async()=>(await soort(p,'groep')).find(x=>x.id==='mk'),K=p.locator('main .wuk'),naar=async w=>{await p.locator('main [data-a="vv"][data-v="g"]').click();await p.locator('main button',{hasText:'Dieren verplaatsen'}).click();await p.locator('#dlg button',{hasText:'Melkkoeien'}).first().click();await p.locator(`[data-a="grnaar"][data-w="${w}"]`).click()};
+  /* een groep zonder planning op het land telt ook: tien dagen dag en nacht */
+  await weW(p);await expect(K.nth(1)).toContainText('240 uur10 dagen');
+  /* andere methode: de eerdere dagen blijven staan */
+  await K.first().click();await weDicht(p);await p.locator('main [data-a="weK"]').first().click();await p.locator('#dlg [data-k="kz"]').click();await p.locator('[data-a="weOp"]').click();await weDicht(p);await expect(K.first()).toContainText('87 dagen');
+  /* naar binnen: vandaag telt niet meer mee, en daarna staat de teller stil */
+  await naar('pl');await weW(p);await expect(K.first()).toContainText('86 dagen');expect((await g()).wu.p).toEqual([['2026-04-15','2026-07-10']]);
+  await p.clock.setFixedTime(new Date('2026-07-20T12:00'));await p.reload();await veeT(p);await weW(p);await expect(K.first()).toContainText('86 dagen');
+  await naar('a');await p.clock.setFixedTime(new Date('2026-07-21T12:00'));await p.reload();await veeT(p);await weW(p);await expect(K.first()).toContainText('88 dagen');
+  /* ongedaan maken zet ook de uren terug */
+  await naar('pl');await p.locator('#toast button').click();await weW(p);await expect(K.first()).toContainText('88 dagen');expect((await g()).wu.p.length).toBe(1);expect(p.fout).toEqual([])});
 test('weiden: samengevoegd land verdelen, stroken, blokken, en een groep die de app niet kent',async({browser})=>{
   const p=await nieuw(browser,null,null,[...hulpD({id:'l1',k:'land',t:'Grote kamp',u:5},gr_('a','Achter',0,0,200,200,{ld:'l1'}),gr_('b','Voor',208,0,200,200,{ld:'l1'}),gr_('c','Zij',0,300,200,200)),{id:'sch',k:'groep',t:'Schapen',n:45,w:'L:l1',wt:'Grote kamp',d:'2026-07-01',log:[],u:1}]);await zomer(p);
   await weKies(p,'nnw',['L:l1']).then(()=>p.locator('[data-a="wekaf"]').click());await expect(p.locator('#ka-n')).toHaveText('6 delen');await foto(p,'h-land');await p.locator('[data-a="kaok"]').click();await expect(p.locator('#dlg .nl button')).toHaveCount(6);
