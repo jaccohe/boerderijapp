@@ -198,3 +198,5 @@ nav{background:var(--bg);border-top:1px solid var(--line)}nav button,nav button[
 #vb{background:var(--soft);color:var(--ink);font-size:15px;padding:0 12px}
 .rk br,.lc .it>button:only-child br{display:none}.w section>h2+.it{margin-top:8px}
 .kmr .row{margin:4px 0 8px}
+.rk>div{display:grid;grid-template-columns:minmax(0,1fr) 44px 68px 44px;gap:6px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.rk label{display:block;line-height:1.25;overflow-wrap:anywhere;hyphens:auto}.rk small{display:block}.rk small:empty{display:none}.rk input{text-align:center;padding:8px 4px}.rk button{padding:0;font-size:22px}#rwf .gks button{flex:1}
+#rwf .gks .row{align-items:stretch}@media(max-width:360px){.rk>div{grid-template-columns:minmax(0,1fr) 44px 54px 44px;gap:4px}}
