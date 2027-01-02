@@ -1246,17 +1246,23 @@ function slim(c,tol=.3){const[x,y]=mxy(c[0][1]),keep=new Set([0,c.length-1]),go=
 const slimG=g=>({type:'MultiPolygon',coordinates:polys(g).map(p=>p.map(slim))});
 const fotoAan=()=>ui.foto&&!inCl();
 /* grondkaart: de Bodemkaart van Nederland in plaats van de luchtfoto. Die heeft bijna 200 kleuren, een per bodemtype, te veel om te lezen.
-   Daarom krijgt elke officiële kleur hier de kleur van zijn grondsoort: [naam, kleur, de officiële kleuren van zes tekens achter elkaar] */
-const GRS=[['Zand','#f5d65f','32fed0584c7caa7f49aa7f7caaaaa7d37f49d37f7cd37fa7d3aa49d3aaa7d3aad0d3d300d3fe00d3fe7cfe4c00fe7f00fe7f49fe7f7cfe7fa7feaa49feaaa7feaad0fed300fed31efefe00fefea7fefed0'],
-  ['Laag zand','#9fd0d8','817f7caafea7d3d31ed3d349d3fe1ed3fea7d3fed0fed349fed37cfefe1efefe49fefe7c'],
-  ['Esgrond','#a8703c','32200058020058021e58200058201e587f7c810200817f49817fa7'],
-  ['Zavel','#bfdc6c','32aa49587f00587f4958aa0058aaa758d34958d37c58fe4958fe7c81aa0081aa4981d30081d31e81d34981d3a781fe0081fe1e81fe4981fea7aaaa00aaaa49aafe00aafe7cd34c1ed3aa7cd3d37cd3fe49fe4c1e'],
-  ['Klei','#62b457','19201e194c1e197f7c19aa4919aa7c19d3a719fe1e19fe7c19fea732207c324c00324c49327f49327f7c32aa0032aaa732d30032d34932d37c32d3d032fe1e32fe4932fe7c587fa758aa1e58aa4958d30058d31e58d3a758fe0058fe1e58fea7817f0081aa1e81fed0aaaa7caad31eaad37caafe1eaafe49aafed0aafefed3fefe'],
-  ['Zware klei','#1f7a52','194c49197f1e197f4919aa0019aa1e19fe0019fe4932fe00'],
-  ['Dun veen','#cf9fd6','197fa7324ca7327fd0584cd0aa20d0aa4cd0aa7fd0d320d0d34cd0d37fd0'],
-  ['Veen','#7b4a9c','1902a71902fe1920a71920fe197ffe3202493220fe324cfe58207c5820a75820fe584ca7584cfe587ffe8120fe814ca7814cfe817ffe81aafeaa20feaa4cfeaa7ffeaaaafed37ffe'],
-  ['Leem en löss','#e58a5b','aa0200aa2000aa2049d30200d32000d32049d3207cfe0200fe021efe0249fe2000fe2049fe207c'],
-  ['Overig','#98a19d','19d37c19d3d032aa1e587f1e8120a781aad0aa7f00d34c49d3aa1e']];
+   Daarom krijgt elke officiële kleur hier de kleur van zijn grondsoort: [naam, kleur, de officiële kleuren van zes tekens achter elkaar, wat het met de opbrengst doet].
+   Dat laatste gaat vooral over vocht, naar tabel 1.11 en 1.12 van het Handboek Melkveehouderij 2023-2024 */
+const GRS=[['Droog zand','#f0a63a','d37f49d37fa7d3aaa7d3aad0d3fe00fe7f49fe7fa7feaa49feaaa7feaad0fed300fed31efefe00fefea7fefed0','droogt als eerste uit'],
+  ['Zand','#f5d65f','32fed0584c7cd3fe7cfe7f7c','houdt weinig vocht vast'],
+  ['Lemig zand','#dcc9a0','aa7f49aa7f7caaaaa7d37f7cd3aa49d3d300fe4c00fe7f00','houdt meer vocht vast dan gewoon zand'],
+  ['Laag zand','#9fd0d8','817f7caafea7d3d31ed3d349d3fe1ed3fea7d3fed0fed349fed37cfefe1efefe49fefe7c','dicht bij het grondwater, droogt later uit'],
+  ['Esgrond','#a8703c','32200058020058021e58200058201e587f7c810200817f49817fa7','zand met een dikke zwarte laag, houdt meer vocht vast'],
+  ['Zavel','#bfdc6c','32aa49587f00587f4958aa0058aaa758d34958d37c58fe4958fe7c81aa0081aa4981d30081d31e81d34981d3a781fe0081fe1e81fe4981fea7aaaa00aaaa49aafe00aafe7cd34c1ed3aa7cd3d37cd3fe49fe4c1e','krijgt goed vocht van onderop'],
+  ['Klei','#62b457','19201e194c1e197f7c19aa4919aa7c19d3a719fe1e19fe7c19fea732207c324c00324c49327f49327f7c32aa0032aaa732d30032d34932d37c32d3d032fe1e32fe4932fe7c587fa758aa1e58aa4958d30058d31e58d3a758fe0058fe1e58fea7817f0081aa1e81fed0aaaa7caad31eaad37caafe1eaafe49aafed0aafefed3fefe','houdt vocht goed vast'],
+  ['Zware klei','#1f7a52','194c49197f1e197f4919aa0019aa1e19fe0019fe4932fe00','krijgt weinig vocht van onderop'],
+  ['Dun veen','#cf9fd6','197fa7324ca7327fd0584cd0aa20d0aa4cd0aa7fd0d320d0d34cd0d37fd0','dunne laag veen, wisselend'],
+  ['Veen','#7b4a9c','1902a71902fe1920a71920fe197ffe3202493220fe324cfe58207c5820a75820fe584ca7584cfe587ffe8120fe814ca7814cfe817ffe81aafeaa20feaa4cfeaa7ffeaaaafed37ffe','houdt het meeste vocht vast, minder draagkracht'],
+  ['Leem en löss','#d9534a','aa0200aa2000aa2049d30200d32000d32049d3207cfe0200fe021efe2000fe2049fe207c','houdt veel vocht vast'],
+  ['Overig','#98a19d','19d37c19d3d032aa1e587f1e8120a781aad0aa7f00d34c49d3aa1efe0249','wisselend']];
+/* dezelfde grondsoort uit de officiële naam van een bodem, als plek in GRS. De volgorde telt: de eerste die past wint */
+const GRN=[[8,/^Moerige/],[9,/veengronden|^Veen/],[10,/^Löss/],[3,/vlakvaag/i],[11,/^(Keileem|Zeer ondiepe keileem)|ellinggronden$|Roergronden|Mengelgronden|Kreekbeddingen|kalksteen|grind/],[10,/brikgronden.*leem|colluvium|(siltige|zandige) leem/],[7,/zware klei(?! en)/],[6,/klei|Slikvaag|uiterwaard|Kleefaarde/i],[5,/zavel/],[6,/drechtvaag/],[4,/enkeerd/i],[3,/Beekeerd|Gooreerd|beekdal/i],[0,/grof zand|^(Haar|Kamp|Holt|Loo|Horst)podzol.*leemarm|(duin|vorst)vaag.*leemarm|Kalkhoudende (duin|vorst)/i],[2,/^Laarpodzol|; lemig|sterk lemig/],[1,/zand/i]];
+const grVan=n=>GRS[GRN.find(q=>q[1].test(n))?.[0]];
 const grond=()=>ui.grond&&!ui.ord&&!inCl(),fotoK=()=>fotoAan()&&!grond();let grK_=null;
 function grKleur(d){ // rgba van een kaartvakje omkleuren. Wit is bebouwing of water en wordt doorzichtig; mengkleuren op een rand nemen de buur over
   if(!grK_){grK_=new Map([[0xffffff,0]]);GRS.forEach((g,i)=>g[2].match(/.{6}/g).forEach(h=>grK_.set(parseInt(h,16),i+1)))}
@@ -1266,7 +1272,7 @@ function grKleur(d){ // rgba van een kaartvakje omkleuren. Wit is bebouwing of w
 const grLaag=G=>{const l=G.gridLayer({minZoom:7,maxZoom:20,maxNativeZoom:16,opacity:.62,attribution:'Bodemkaart © BRO, via PDOK'});l.createTile=(c,klaar)=>{const t=document.createElement('canvas'),m=new Image,R=20037508.342789,s=2*R/2**c.z;t.width=t.height=256;m.crossOrigin='anonymous';
   m.onload=()=>{try{const x=t.getContext('2d',{willReadFrequently:true});x.drawImage(m,0,0);const p=x.getImageData(0,0,256,256);grKleur(p.data);x.putImageData(p,0,0);klaar(null,t)}catch(e){klaar(e,t)}};m.onerror=()=>klaar(Error('bodemkaart'),t);
   m.src=`${WM}bzk/bro-bodemkaart/wms/v1_0?service=WMS&version=1.3.0&request=GetMap&layers=soilarea&styles=&crs=EPSG:3857&bbox=${[c.x*s-R,R-(c.y+1)*s,(c.x+1)*s-R,R-c.y*s].map(v=>v.toFixed(3)).join()}&width=256&height=256&format=image/png`;return t};return l};
-const grUitleg=()=>`<div class="res gu"><div class="row sb" style="flex-wrap:nowrap"><b>Grondsoort</b><button data-a="menu" data-m="">Sluiten</button></div><ul>${GRS.map(g=>`<li><i style="background:${g[1]}"></i>${g[0]}</li>`).join('')}</ul><p class="mut">Laag zand is van nature natter. Esgrond is zand met een dikke zwarte laag. Tik een perceel aan voor de precieze bodem. De kaart is globaal (1:50.000).</p></div>`;
+const grUitleg=()=>`<div class="res gu"><div class="row sb" style="flex-wrap:nowrap"><b>Grond en opbrengst</b><button data-a="menu" data-m="">Sluiten</button></div><ul>${GRS.map(g=>`<li><i style="background:${g[1]}"></i><span><b>${g[0]}</b> ${g[3]}</span></li>`).join('')}</ul><p class="mut">Vocht maakt het meeste verschil, maar bemesting en grondwater tellen ook mee. De kaart is globaal (1:50.000).</p></div>`;
 const lijst=()=>ui.ord?ui.ord.p:percs();
 const lib=()=>mapP??=new Promise((ok,no)=>{if(window.L?.map)return ok();const u='lib/leaflet.',c=document.createElement('link');c.rel='stylesheet';c.integrity='sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H';c.crossOrigin='anonymous';c.href=u+'css';const s=document.createElement('script');s.integrity='sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH';s.crossOrigin='anonymous';s.src=u+'js';let n=0;const k=()=>{if(++n===2)ok()};c.onload=c.onerror=k;s.onload=k;s.onerror=()=>{mapP=null;no()};document.head.append(c,s)});
 let zt=0;const sayTraag=t=>{clearTimeout(zt);zt=setTimeout(()=>say(t),2000)}; // laadmelding pas als het echt lang duurt
@@ -1394,7 +1400,7 @@ const infoC=new Map;let selAt=null;
 /* wat er is aangetikt: bij samengevoegd land gaat de informatie over het hele land. Die staat alleen in infoC, want hij hoort niet bij een los perceel */
 const selL=()=>{const o=ui.sel?.own&&get(ui.sel.own);return o&&!o.ap?landVan(o):null},selK=()=>{const l=selL();return l?'L:'+heel(l).map(p=>p.id+'/'+p.src+'/'+p.ha).join():ui.sel?.own||ui.sel?.pub};
 /* een regel over de bodem onder in het paneel, zodra die is opgehaald */
-const bodemK=()=>{const o=!selL()&&ui.sel?.own&&get(ui.sel.own),i=o?.info||(ui.sel?.pub&&pub.get(ui.sel.pub)?.info)||infoC.get(selK());return i?.bodem?.length?`<p class="mut">${esc(i.bodem[0])}</p>`:''};
+const bodemK=()=>{const o=!selL()&&ui.sel?.own&&get(ui.sel.own),i=o?.info||(ui.sel?.pub&&pub.get(ui.sel.pub)?.info)||infoC.get(selK());if(!i?.bodem?.length)return'';const G=[...new Set(i.bodem.map(grVan))],g=G[0],r=G.slice(1).filter(Boolean);return`<p class="mut">${g?`${g[0]}, ${g[3]}${r.length?'. Deels '+r.map(x=>x[0].toLowerCase()).join(' en '):''}`:esc(i.bodem[0])}</p>`};
 function infoFor(){ // geeft html en start zo nodig het ophalen
   const l=selL(),o=ui.sel?.own&&get(ui.sel.own),f=ui.sel?.pub&&pub.get(ui.sel.pub),g=l?heel(l).some(p=>p.g)&&unie(l):o?o.g:f?.geometry;if(!g)return'';const key=selK(),code=l?'':o?o.gc:f.properties?.gewascode;
   let i=(l&&!demo?null:o?.info||f?.info)||infoC.get(key),busy=i==='bezig';if(busy)i=null;

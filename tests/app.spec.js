@@ -1179,8 +1179,12 @@ test('grondkaart in plaats van de luchtfoto, met uitleg van de kleuren',async({b
   let n=0;await c.route('https://service.pdok.nl/**',r=>r.abort());await c.route('https://service.pdok.nl/bzk/bro-bodemkaart/**',r=>{n++;return r.fulfill({contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:png})});
   const menu=()=>p.locator('.mt [data-a="menu"][data-m="m"]').click(),knop=a=>p.locator(`.mn [data-a="${a}"]`);
   await menu();await expect(knop('foto')).toContainText('aan');await expect(knop('grond')).toContainText('uit');expect(n).toBe(0);await knop('grond').click();
-  await expect(p.locator('.gu li')).toHaveCount(10);await expect(p.locator('.gu')).toContainText('Zware klei');
+  await expect(p.locator('.gu li')).toHaveCount(12);await expect(p.locator('.gu')).toContainText('Zware klei krijgt weinig vocht');
   await expect(p.locator('#map canvas.leaflet-tile-loaded').first()).toBeAttached();expect(await p.evaluate(()=>{const x=document.querySelector('#map canvas.leaflet-tile-loaded').getContext('2d');return[50,100,150,230].map(i=>[...x.getImageData(i,9,1,1).data])})).toEqual([[245,214,95,255],[245,214,95,255],[31,122,82,255],[0,0,0,0]]);
   await p.locator('.gu [data-a="menu"]').click();await expect(p.locator('.gu')).toHaveCount(0);await menu();await expect(knop('foto')).toContainText('uit');await expect(knop('grond')).toContainText('aan');await p.locator('.mn [data-m="g"]').click();await expect(p.locator('.gu')).toBeVisible();
   /* de keuze blijft staan, en de luchtfoto aanzetten haalt de grondkaart weg */
   await p.reload();await expect(p.locator('#map canvas.leaflet-tile-loaded').first()).toBeAttached();await menu();await knop('foto').click();await expect(p.locator('#map canvas.leaflet-tile')).toHaveCount(0);await menu();await expect(knop('foto')).toContainText('aan');await expect(knop('grond')).toContainText('uit');expect(f).toEqual([])});
+
+test('aangetikt perceel: de grondsoort en wat die met de opbrengst doet',async({browser})=>{
+  const q=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},u:1},{id:'p1',k:'perc',t:'Es',ha:2,g:{type:'MultiPolygon',coordinates:[[[[5.62,52.13],[5.624,52.13],[5.624,52.132],[5.62,52.132],[5.62,52.13]]]]},info:{bodem:['Veldpodzolgronden; lemig fijn zand','Beekeerdgronden; lemig fijn zand','Laarpodzolgronden; lemig fijn zand']},u:1}]);
+  await q.locator('#n [data-t="land"]').click();await expect(q.locator('.leaflet-container')).toBeVisible();await q.evaluate(()=>pick('p1'));await expect(q.locator('#pn')).toContainText('Lemig zand, houdt meer vocht vast dan gewoon zand. Deels laag zand');});
