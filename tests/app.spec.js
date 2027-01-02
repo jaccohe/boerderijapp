@@ -9,7 +9,7 @@ const online=f=>{const m={};for(const r of f.rij.slice(1)){const v=JSON.parse(r.
 const binnen=async(c,l)=>{const G=maak(),id='bestand-vast-0000000000';G.F[id]={id,name:'Boerderijapp – Test',ap:'1',blad:'Gegevens',rij:[['id'],...l.map(x=>[x.id,x.k,x.u,JSON.stringify(x)])],rol:{t:'owner'},open:new Set(['t'])};await G.zet(c,'t');
   await c.addInitScript(([k,id])=>{if(!sessionStorage.in_){sessionStorage.in_=1;localStorage.setItem(k+'ses','"sessie-t"');localStorage.setItem(k+'s',JSON.stringify({id,naam:'Test',rij:2,dag:'',lees:false,uit:{}}))}},[KEY,id]);await zaai(c,l);return G};
 /* G is een nagebootst Google; zonder G en met gegevens is iemand al ingelogd, zonder allebei is het een bezoeker */
-const nieuw=async(b,G,wie,l)=>{const c=await b.newContext({serviceWorkers:'block'});/* zonder bekende bodem rekent Weiden met de gemiddelde groei */await c.route('**/bro-bodemkaart/**',r=>r.abort());await c.route('**/percelen/index.json',r=>r.fulfill({status:404}));if(G){await G.zet(c,wie);if(l)await zaai(c,l)}else if(l)await binnen(c,l);const p=await c.newPage();p.fout=fouten(p);await p.goto('/');return p};
+const nieuw=async(b,G,wie,l)=>{const c=await b.newContext({serviceWorkers:'block'});/* zonder bekende bodem rekent Weiden met de gemiddelde groei */await c.route('https://api.met.no/**',r=>r.abort());await c.route('**/bro-bodemkaart/**',r=>r.abort());await c.route('**/percelen/index.json',r=>r.fulfill({status:404}));if(G){await G.zet(c,wie);if(l)await zaai(c,l)}else if(l)await binnen(c,l);const p=await c.newPage();p.fout=fouten(p);await p.goto('/');return p};
 const zetKoe=(p,nr)=>(async()=>{await p.locator('#n [data-t="vee"]').click();await p.locator('main [data-a="new"][data-k="koe"]').click();await p.fill('#f-nr',String(nr));await p.locator('#ff button.p').click()})();
 const inst=p=>p.locator('#n [data-t="vandaag"]').click().then(()=>p.locator('[data-a="inst"]').click());
 
@@ -735,6 +735,28 @@ test('kuil wijzigen: telt verder vanaf vandaag, en oude maten blijven kloppen',a
   await open('a');await p.fill('#f-ton','80');await ok();expect((await K()).a).toMatchObject({ton:80,t0:100,d:dagen(0)});
   await open('b');await p.locator('#f-use').check();await ok();expect((await K()).b).toMatchObject({ton:60,d:dagen(0),use:true});
   await open('c');await expect(p.locator('#f-b2')).toHaveValue('6');await expect(p.locator('#f-l')).toHaveValue('38,3');await ok();expect((await K()).c).toMatchObject({l:40,b2:6,d:dagen(-10)});expect(p.fout).toEqual([])});
+/* rantsoenen koppelen: stallen heten net anders dan in de pdf, en groepen kunnen een eigen rantsoen hebben */
+const rv_=(id,t,x={})=>({...rant,id,t,hand:false,...x}),rvK=(nr,x)=>({...koe(nr),...x}),rvD=(...l)=>[{id:'inst',k:'inst',mod:{vee:1},st:[{id:'o',t:'Stal Oost 2'},{id:'w',t:'Stal West'}],u:1},{id:'va',k:'groep',t:'Vaarzen',n:4,w:'',log:[],u:1},
+  ...[1,2,3].map(i=>rvK(i,{mlk:30,sg:'o',...(i===3?{gr:'va'}:{})})),...[4,5].map(i=>rvK(i,{mlk:28,sg:'w'})),rvK(6,{dr:'2026-12-20'}),...l];
+test('rantsoen: zien en kiezen voor welke stal of groep het is',async({browser})=>{
+  const p=await nieuw(browser,null,null,rvD(rv_('ra','Melkgevend 2 oost'),rv_('rb','Mengsel B'),rv_('rc','Zelf geteld',{hand:true,nu:77}))),R=async t=>(await soort(p,'rant')).find(x=>x.t===t),m=p.locator('main'),open=async t=>{await m.locator('[data-a="rkies"]',{hasText:t}).click();await m.locator('[data-a="rvoor"]').click()},vak=t=>p.locator('#rvf label',{hasText:t}).locator('input'),op=()=>p.locator('#rvf button.p').click();
+  await p.locator('#n [data-t="voer"]').click();await m.locator('[data-a="rkies"]',{hasText:'oost'}).click();await expect(m).toContainText('Voor Stal Oost 2');
+  await m.locator('[data-a="rkies"]',{hasText:'Mengsel B'}).click();await expect(m).toContainText('Nog niet gekoppeld');await foto(p,'rv-leeg');
+  /* een stal en een groep met losse dieren erbij: 2 koeien in West, koe 3 en 4 dieren zonder nummer */
+  await open('Mengsel B');await expect(p.locator('#rvf label',{hasText:'Stal Oost 2'})).toContainText('nu bij Melkgevend 2 oost');await vak('Stal West').check();await vak('Vaarzen').check();await foto(p,'rv-kiezen');await op();
+  await expect(m).toContainText('Voor Stal West, Vaarzen');expect((await R('Mengsel B')).nu).toBe(7);await foto(p,'rv-klaar');
+  /* koe 3 telt niet meer bij haar stal */expect((await R('Melkgevend 2 oost')).nu).toBe(2);
+  /* zelf ingevuld blijft staan, tot je het laat meelopen */
+  await open('Zelf geteld');await vak('Droge koeien').check();await op();expect((await R('Zelf geteld')).nu).toBe(77);await m.locator('[data-a="rtel"]').click();expect((await R('Zelf geteld')).nu).toBe(1);
+  /* los maken, en in een andere stal kiezen haalt hem bij de eerste weg */
+  await open('Mengsel B');await vak('Vaarzen').uncheck();await vak('Stal Oost 2').check();await op();expect((await R('Mengsel B')).nu).toBe(5);await m.locator('[data-a="rkies"]',{hasText:'Melkgevend 2 oost'}).click();await expect(m).toContainText('Nog niet gekoppeld');
+  await open('Mengsel B');await vak('Stal West').uncheck();await op();expect((await R('Mengsel B')).nu).toBe(3);await expect(m).not.toContainText('Stal West');
+  expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(p.fout).toEqual([])});
+test('rantsoen koppelen zonder melkstallen, en brok volgens het rantsoen van de groep',async({browser})=>{
+  const l=rvD(rv_('ra','Mengsel A'),rv_('rb','Mengsel B',{r:rant.r.map(x=>({...x,kg:x.kg/2}))})).map(x=>x.id==='inst'?{...x,st:[]}:x.k==='koe'?{...x,sg:''}:x),p=await nieuw(browser,null,null,l),m=p.locator('main'),kies=async(r,t)=>{await m.locator('[data-a="rkies"]',{hasText:r}).click();await m.locator('[data-a="rvoor"]').click();await p.locator('#rvf label',{hasText:t}).locator('input').check();await p.locator('#rvf button.p').click()};
+  await p.locator('#n [data-t="voer"]').click();await kies('Mengsel A','Alle melkkoeien');await kies('Mengsel B','Vaarzen');const R=await soort(p,'rant');expect(R.map(x=>[x.t,x.nu]).sort()).toEqual([['Mengsel A',4],['Mengsel B',5]]);
+  await m.locator('[data-a="vsel"][data-v="curve"]').click();const nd=async nr=>parseFloat((await m.locator('.bl .br',{has:p.locator('u',{hasText:new RegExp('^'+nr+'$')})}).locator('span').nth(1).innerText()).replace(',','.'));expect(await nd(3)).toBeGreaterThan(await nd(1));expect(p.fout).toEqual([])});
+
 test('kuilen uit een lijst: geen dieren invullen, het rantsoen vult ze aan',async({browser})=>{
   const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},u:1},rant]);await naarK(p);await p.locator('[data-a="haal"]').click();await p.fill('#h-p','Naam;Ton;DS\nKuil 1e snede;120;41\nLuzerne;30;45');await p.locator('[data-a="hplak"]').click();await p.locator('[data-a="hneem"]').click();
   const K=Object.fromEntries((await soort(p,'kuil')).map(x=>[x.t,[x.n,x.kg]]));expect(K).toEqual({'Kuil 1e snede':[100,8],Luzerne:[null,null]});expect(p.fout).toEqual([])});
@@ -858,6 +880,27 @@ test('teelt: ook samengevoegd grasland en tijdelijk grasland zonder keuze zitten
 test('teelt: voorbeeld laat verloop en bewerkingen van vorig jaar zien',async({browser})=>{
   const p=await nieuw(browser),J=new Date().getFullYear();await p.locator('[data-a="demo1"]').click();await p.evaluate(()=>{location.hash='teelt'});await p.locator(`[data-a="tj"][data-y="${J-1}"]`).click();await expect(p.locator('[data-a="mplijst"]')).toHaveCount(0);
   const r=p.locator('.tv',{hasText:'5 bewerkingen'});await expect(r).toHaveCount(1);await foto(p,'teelt-demo');await r.click();await expect(p.locator('.tvg circle')).toHaveCount(6);await foto(p,'teelt-demo-d');await p.emulateMedia({colorScheme:'dark'});await foto(p,'teelt-demo-donker');expect(p.fout).toEqual([])});
+
+/* weer zoals MET Norway het geeft: 54 uur per uur, daarna per zes uur. f(uur) = [graden, wind, regen] */
+const weer=(c,t0,f,tel=[])=>c.route('https://api.met.no/**',r=>{tel.push(r.request().url());const u=[];for(let h=0;h<216;h+=h<54?1:6){const[g,w,n]=f(h);u.push({time:new Date(t0+h*36e5).toISOString().replace('.000',''),data:{instant:{details:{air_temperature:g,wind_speed:w,relative_humidity:70}},[h<54?'next_1_hours':'next_6_hours']:{summary:{},details:{precipitation_amount:n}}}})}return r.fulfill({headers:PCH,json:{type:'Feature',properties:{meta:{},timeseries:u}}})});
+const teeltOp=async(browser,dag,l,f,tel)=>{const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{akker:1},u:1},...l]),c=p.context(),t0=Date.parse(dag+'T08:00:00Z');await c.clock.setSystemTime(t0);await c.route('https://planetarycomputer.microsoft.com/**',r=>r.fulfill({headers:PCH,json:{features:[]}}));await c.route('https://api.pdok.nl/rvo/**',r=>r.fulfill({headers:PCH,json:{features:[],links:[]}}));await weer(c,t0,f,tel);await p.evaluate(()=>{location.hash='teelt'});return p};
+test('teelt: goed moment voor zaaien met het weer, en weg zodra het gedaan is',async({browser})=>{
+  const tel=[],A=(id,i,gew)=>vlak(id,i*300,0,200,200,{tl:{2026:gew},hsj:2026}),p=await teeltOp(browser,'2026-04-27',[A('Akker',0,'Snijmaïs'),A('Kamp',1,'Snijmaïs'),A('Bouwland',2,'Zaaiuien'),A('Weide',3,'Blijvend grasland')],h=>[h<100?6:5,3,0],tel),g=p.locator('#gm');
+  await expect(g.locator('.gmx')).toHaveCount(1);await expect(g).toContainText('Snijmaïs zaaien');await expect(g).toContainText('Tot en met 15 mei');await expect(g).toContainText('Waarschijnlijk nog te koud, gemiddeld 6 graden');await expect(g).toContainText('Akker, Kamp');await expect(g).toContainText('MET Norway');expect(tel).toEqual(['https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=52.10&lon=5.50']);
+  await g.locator('#gmj>summary').click();await expect(g.locator('.gmy')).toHaveCount(3);await foto(p,'gm-zaaien');
+  await g.locator('.gmx>summary').click();await foto(p,'gm-open');await g.locator('[data-a="gmk"]').click();const d=p.locator('#dlg');await expect(d.locator('[name=bws]:checked')).toHaveValue('Zaaien');await d.locator('button.p').click();await expect(g.locator('.gmx')).toHaveCount(0);expect((await lokaal(p)).filter(x=>x.k==='werk').map(x=>x.pid+x.s).sort()).toEqual(['AkkerZaaien','KampZaaien']);expect(tel.length).toBe(1);expect(p.fout).toEqual([])});
+
+test('teelt: spuitweer alleen bij groeiend gewas, met wind, regen en temperatuur',async({browser})=>{
+  const k='T',p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{akker:1},u:1},vlak('Tarwe',0,0,200,200,{tl:{2026:'Wintertarwe'},hsj:2026})]),c=p.context(),t0=Date.parse('2026-05-11T04:00:00Z');await c.clock.setSystemTime(t0);
+  /* 6 uur plaatselijk is uur 0: droog en rustig tot 10 uur, dan wind, en vanaf morgen regen */
+  await weer(c,t0,h=>[14,h<4?3:7,h>20?1:0]);await c.route('https://planetarycomputer.microsoft.com/**',r=>r.fulfill({headers:PCH,json:{features:[]}}));
+  await p.evaluate(()=>{const t='2026-05-11',r=['2026-03-10','2026-04-02','2026-04-20','2026-05-08'].map((d,i)=>[d,.4+i*.1,.4+i*.1]);localStorage.setItem('boerderijhulp1tg',JSON.stringify({'Tarwe|400|2026|Wintertarwe':{r,dg:[],bj:1,op:t}}));location.hash='teelt'});
+  const g=p.locator('#gm');await expect(g).toContainText('Spuitweer');await expect(g).toContainText('Vandaag 6 tot 10 uur');await expect(g).not.toContainText('Morgen');await expect(g.locator('.gmx')).toHaveCount(1);await foto(p,'gm-spuiten');expect(p.fout).toEqual([])});
+
+test('teelt: oogst en zaaien van wintergraan in de herfst, en in de winter niets',async({browser})=>{
+  const l=[vlak('Mais',0,0,200,200,{tl:{2026:'Snijmaïs',2027:'Wintertarwe'},hsj:2026}),vlak('Biet',300,0,200,200,{tl:{2026:'Suikerbieten',2027:'Zaaiuien'},hsj:2026})];
+  const p=await teeltOp(browser,'2026-10-05',l,h=>[h>150?-4:9,3,h<24?2:0]),g=p.locator('#gm');await expect(g.locator('.gmx')).toHaveCount(3);await expect(g).toContainText('Suikerbieten rooien');await expect(g).toContainText('Vorst verwacht');await expect(g).toContainText('uiterlijk 1 oktober');await expect(g).toContainText('Wintertarwe zaaien');await expect(g).toContainText('Vanaf 15 oktober');await foto(p,'gm-herfst');expect(p.fout).toEqual([]);
+  const tel=[],q=await teeltOp(browser,'2027-01-02',l,()=>[3,3,0],tel);await expect(q.locator('#gmj>summary')).toHaveText('Wanneer kan wat');await expect(q.locator('.gmx')).toHaveCount(0);await foto(q,'gm-winter');expect(tel).toEqual([]);expect(q.fout).toEqual([])});
 
 test('teelt: met alleen grasland staat de lijst open',async({browser})=>{
   const y=new Date().getFullYear(),p=await nieuw(browser,null,null,[{id:'Wei',k:'perc',t:'Wei',ha:3,tl:{[y]:'Blijvend grasland',[y+1]:'Blijvend grasland'},u:1}]);await p.evaluate(()=>{location.hash='teelt'});await expect(p.getByLabel(/op Wei$/)).toBeVisible();expect(p.fout).toEqual([])});
