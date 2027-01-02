@@ -1549,3 +1549,12 @@ test('legenda van de grondkaart: volgorde per gewas, en zonder cijfer geen plek 
   const g=p.locator('#gl [data-a="gl"]'),k=x=>p.locator(`#gl [data-k="${x}"]`).click();await expect(g).toHaveText(['Klei','Veen','Zand','Leem en löss']);await expect(p.locator('#gl')).not.toContainText('Geen cijfer');
   await k('mais');await expect(g).toHaveText(['Leem en löss','Klei','Veen','Zand']);await k('tarwe');await expect(g).toHaveText(['Klei','Zand','Veen','Leem en löss']);await expect(p.locator('#gl small')).toHaveText('Geen cijfer:');
   await p.reload();await expect(p.locator('#gl [data-k="tarwe"]')).toHaveAttribute('aria-pressed','true');expect(f).toEqual([])});
+
+test('werkkaart: buurland licht gearceerd op het plaatje en bij de ontvanger, eigen land en land verderop niet',async({browser})=>{
+  const A=vlak('Noord',0,0,200,200),f=[A,vlak('b',208,0,150,200),vlak('c',0,208,200,150),vlak('ver',0,-400,200,200),/* hier is alleen de helft van */vlak('half',-200,0,300,200)];
+  const p=await kaart(browser,[A],f);await knop(p,'onew');await p.locator('[data-kp="Noord"]').check();await p.selectOption('#o-s','Maaien');await p.locator('#of button.p').click();const im=p.locator('#o-img img').first();await expect(im).toBeVisible({timeout:20000});await foto(im,'bu-plaatje');
+  const n=(q,l)=>q.evaluate(([l,f])=>buurL(l,f.map(x=>({geometry:x.g}))).length,[l,f]);expect(await n(p,[A])).toBe(3);expect(await n(p,f.slice(0,2))).toBe(2);
+  const u=await p.locator('#dlg a',{hasText:'Bekijk als loonwerker'}).getAttribute('href'),q=await nieuw(browser);await rvo(q.context(),f);await q.goto(u);await q.reload();await expect(q.locator('#o-bu')).toBeVisible();await expect(q.locator('#o-bu')).toContainText('hoort niet bij deze werkkaart');await expect(q.locator('.leaflet-tooltip')).toHaveText(['Noord']);await q.waitForTimeout(500);await foto(q,'bu-kaart');
+  await q.locator('[data-a="foto"]').click();await q.waitForTimeout(500);await foto(q,'bu-kaart2');await q.locator('main [data-a="oaf"]').first().click();await expect(q.locator('#o-bu')).toBeVisible();
+  /* zonder kaart van RVO blijft alles werken, alleen zonder arcering */
+  const z=await nieuw(browser);await z.context().route('https://api.pdok.nl/rvo/**',r=>r.abort());await z.goto(u);await z.reload();await expect(z.locator('main h1')).toHaveText('Maaien');await expect(z.locator('#o-bu')).toBeHidden();expect([...p.fout,...q.fout]).toEqual([])});
