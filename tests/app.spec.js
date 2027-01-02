@@ -1195,7 +1195,7 @@ test('grondkaart in plaats van de luchtfoto, met uitleg van de kleuren',async({b
   const menu=()=>p.locator('.mt [data-a="menu"][data-m="m"]').click(),knop=a=>p.locator(`.mn [data-a="${a}"]`);
   await menu();await expect(knop('foto')).toContainText('aan');await expect(knop('grond')).toContainText('uit');expect(n).toBe(0);await knop('grond').click();
   /* de legenda blijft staan, noemt alleen wat in beeld is, de beste grond eerst, en geeft uitleg na een tik */
-  await expect(p.locator('#gl button')).toHaveText(['Zware klei','Zand']);await expect(p.locator('#gl p')).toHaveCount(0);await p.locator('#gl button').first().click();await expect(p.locator('#gl p')).toHaveText('Zware klei: krijgt weinig vocht van onderop.');await p.locator('#gl button').first().click();await expect(p.locator('#gl p')).toHaveCount(0);
+  const grd=p.locator('#gl [data-a="gl"]');await expect(grd).toHaveText(['Zware klei','Zand']);await expect(p.locator('#gl [data-a="gw"]')).toHaveText(['gras','mais','tarwe']);await expect(p.locator('#gl [data-k="gras"]')).toHaveAttribute('aria-pressed','true');await expect(p.locator('#gl p')).toHaveCount(0);await grd.first().click();await expect(p.locator('#gl p')).toHaveText('Zware klei: krijgt weinig vocht van onderop.');await grd.first().click();await expect(p.locator('#gl p')).toHaveCount(0);
   await expect(p.locator('#map canvas.leaflet-tile-loaded').first()).toBeAttached();expect(await p.evaluate(()=>{const x=document.querySelector('#map canvas.leaflet-tile-loaded').getContext('2d');return[50,100,150,230].map(i=>[...x.getImageData(i,9,1,1).data])})).toEqual([[245,214,95,255],[245,214,95,255],[31,122,82,255],[0,0,0,0]]);
   await menu();await expect(p.locator('#gl')).toHaveCount(0);await expect(knop('foto')).toContainText('uit');await expect(knop('grond')).toContainText('aan');await menu();await expect(p.locator('#gl')).toBeVisible();
   /* de keuze blijft staan, en de luchtfoto aanzetten haalt de grondkaart weg */
@@ -1214,3 +1214,12 @@ test('weiden rekent met de grondsoort van het perceel, en haalt die zelf op als 
   const ha=()=>p.evaluate(()=>['z','k'].map(w=>weB({id:'x',t:'Koeien',n:60},{t:'st',w:[w]},2).ha));const[a,b0]=await ha();await expect.poll(()=>n).toBe(1);await expect.poll(async()=>(await ha())[1]<b0).toBe(true);const[,b]=await ha();
   expect(a/b0).toBeCloseTo(1/.95,5);expect(b/b0).toBeCloseTo(1/1.07,5);await p.evaluate(()=>weO('b'));await expect(p.locator('#dlg .how')).toContainText('Op jouw grond (klei) rekent de app 7% meer');
   /* na herladen is de bodem bekend, zonder opnieuw te vragen */await p.reload();expect((await ha())[1]).toBeCloseTo(b,5);expect(n).toBe(1);expect(f).toEqual([])});
+
+test('legenda van de grondkaart: volgorde per gewas, en zonder cijfer geen plek in de volgorde',async({browser})=>{
+  const c=await browser.newContext({serviceWorkers:'block'});await c.addInitScript(k=>{localStorage.getItem(k+'k')||localStorage.setItem(k+'k','[52.13,5.62,15]');localStorage.setItem(k+'gr','1')},KEY);await c.route('**/percelen/index.json',r=>r.fulfill({status:404}));await rvo(c);const p=await c.newPage(),f=fouten(p);await p.goto('/');
+  /* veldpodzol, lichte klei, veen en löss */
+  const png=Buffer.from((await p.evaluate(()=>{const t=document.createElement('canvas');t.width=t.height=256;const x=t.getContext('2d');['#fe7f7c','#32fe49','#1920fe','#fe0200'].forEach((k,i)=>{x.fillStyle=k;x.fillRect(i*64,0,64,256)});return t.toDataURL('image/png')})).split(',')[1],'base64');
+  await c.route('https://service.pdok.nl/**',r=>r.abort());await c.route('https://service.pdok.nl/bzk/bro-bodemkaart/**',r=>r.fulfill({contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:png}));await p.goto('/#land');await p.reload();
+  const g=p.locator('#gl [data-a="gl"]'),k=x=>p.locator(`#gl [data-k="${x}"]`).click();await expect(g).toHaveText(['Klei','Veen','Zand','Leem en löss']);await expect(p.locator('#gl')).not.toContainText('Geen cijfer');
+  await k('mais');await expect(g).toHaveText(['Leem en löss','Klei','Veen','Zand']);await k('tarwe');await expect(g).toHaveText(['Klei','Zand','Veen','Leem en löss']);await expect(p.locator('#gl small')).toHaveText('Geen cijfer:');
+  await p.reload();await expect(p.locator('#gl [data-k="tarwe"]')).toHaveAttribute('aria-pressed','true');expect(f).toEqual([])});
