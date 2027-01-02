@@ -176,7 +176,7 @@ test('aangetikte percelen gaan na het inloggen mee, zonder dubbele',async({brows
   const G=maak(),p=await bezoek(browser,buren,G);const kies=async()=>{await wkk(p);await tikM(p,100,100);await tikM(p,100,300);await p.locator('[data-a="gsam"]').click();await p.locator('.mt [data-a="menu"]').click();await p.locator('.mn [data-a="login"]').click()};
   await kies();await p.fill('#on-n','Hoeve');await p.locator('#onf button.p').click();await expect(p.locator('#dlg h2')).toHaveText('Bewaren wat je al had?');await p.locator('[data-a="gbew"]').click();
   const l=()=>Object.values(online(Object.values(G.F)[0]));await expect.poll(()=>l().filter(x=>x.k==='perc').length).toBe(2);expect(l().filter(x=>x.k==='land').length).toBe(1);
-  await p.locator('[data-a="inst"]').click();await p.locator('[data-a="uitlog"]').click();await expect(p.getByText('Je eigen bedrijf bewaren')).toBeVisible();
+  await inst(p);await p.locator('[data-a="uitlog"]').click();await expect(p.getByText('Je eigen bedrijf bewaren')).toBeVisible();
   await p.evaluate(k=>localStorage.setItem(k+'k','[52.1018,5.5015,16]'),KEY);const klaar=p.waitForResponse(/gewaspercelen/);await p.goto('/?x#land');await klaar;await p.waitForTimeout(500);
   await kies();await p.locator('[data-a="gbew"]').click();await expect(p.locator('#toast')).toContainText('had je al');expect((await lokaal(p)).filter(x=>x.k==='perc'&&!x.del).length).toBe(2);expect(p.fout).toEqual([])});
 
@@ -1687,6 +1687,6 @@ test('proef: een nieuw rantsoen van de adviseur overnemen begint er een, hetzelf
 test('proef: voorbeeldboerderij',async({browser})=>{
   const p=await nieuw(browser);await p.locator('[data-a="demo1"]').click();await naarTank(p);await expect(p.locator('#pfs')).toContainText('Blijft over');expect(await past(p)).toBe(true);await p.setViewportSize({width:320,height:568});expect(await past(p)).toBe(true);foutloos(p)});
 test('proef: zonder tankmelk en zonder invullen vraagt de app nergens om',async({browser})=>{
-  const pf={id:'pf1',k:'pf',d:dagen(-60),t:'Meer soja',ri:'r1',o:regels(1),w:regels(2),n0:100,u:1},p=await nieuw(browser,null,null,[vee1,rn2,pf]);await p.locator('#n [data-t="voer"]').click();await p.locator('main [data-a="rwk"]').click();await p.fill('[data-rk="2"]','0,8');await p.locator('#rwf button.p').click();await expect(p.locator('#toast')).toContainText('Rantsoen aangepast');await expect(p.locator('#toast')).not.toContainText('meet');
+  const pf={id:'pf1',k:'pf',d:dagen(-60),t:'Meer soja',ri:'r1',o:regels(1),w:regels(2),n0:100,u:1},p=await nieuw(browser,null,null,[vee1,rn2,pf]);await p.locator('#n [data-t="voer"]').click();await uitkl(p);await p.locator('main [data-a="rwk"]').click();await p.fill('[data-rk="2"]','0,8');await p.locator('#rwf button.p').click();await expect(p.locator('#toast')).toContainText('Rantsoen aangepast');await expect(p.locator('#toast')).not.toContainText('meet');
   await p.locator('#n [data-t="vandaag"]').click();await expect(p.locator('#tmb')).toHaveCount(0);await expect(p.locator('main')).not.toContainText(/prijs|proef/i);
   const q=await nieuw(browser,null,null,[vee1,rn2,pf,...proefTm(3)]);await naarTank(q);await expect(q.locator('#pfs details[open]')).toHaveCount(0);await expect(q.locator('#pfs summary').first()).toContainText('Meer soja');await expect(q.locator('#tmd')).toContainText('voorstel 18 tot 22');foutloos(p);foutloos(q)});
