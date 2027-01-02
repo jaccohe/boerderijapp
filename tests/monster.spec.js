@@ -20,15 +20,15 @@ test('monstername: eerst nummers, dan kg en potje; melking 2 geeft dezelfde koe 
   await tik(p,11);await expect(dock(p).getByRole('alert')).toHaveText('Koe 11 staat al op links 1 (groep 1). Kijk het nummer na.');
   /* aanvullen uit de veestapel, zonder droge koeien */
   await knop(p,'key','[data-k="4"]').click();await expect(knop(p,'kies')).toHaveCount(0);await knop(p,'key','[data-k="del"]').click();await knop(p,'key','[data-k="3"]').click();await expect(knop(p,'kies')).toHaveText(['33']);await knop(p,'kies').click();
-  await expect(dock(p)).toContainText('Links 1 · koe 11');await tik(p,'12,5');await expect(dock(p)).toContainText('Rij 1, plek 1Nieuw potje · Links 1 · koe 11');await plaat(p,'potje');await knop(p,'potok').click();
+  await expect(dock(p)).toContainText('Links 1 · koe 11');await tik(p,'12,5');await expect(dock(p)).toContainText('Potje 1Nieuw potje · Links 1 · koe 11');await plaat(p,'potje');await knop(p,'potok').click();
   /* aftrappen telt op */
   await expect(dock(p)).toContainText('koe 22');for(const k of'8,2')await knop(p,'key',`[data-k="${k}"]`).click();await knop(p,'trap').click();await expect(dock(p)).toContainText('koe 33');await expect(dock(p)).toContainText('8,2 kg onthouden voor koe 22');
   /* ongewone kg vraagt een tweede keer OK */
-  await tik(p,55);await expect(dock(p)).toContainText('55,0 kg is ongewoon');await tik(p,10);await knop(p,'potok').click();await expect(dock(p)).toContainText('8,2 +');await tik(p,'5,1');await expect(dock(p)).toContainText('koe 22');await expect(stand(p,'L',1)).toContainText('13,3 kg');await expect(dock(p).locator('.mn-val')).toHaveText('3');
+  await tik(p,55);await expect(dock(p)).toContainText('55,0 kg is ongewoon');await tik(p,10);await knop(p,'potok').click();await expect(dock(p)).toContainText('8,2 +');await tik(p,'5,1');await expect(dock(p)).toContainText('koe 22');await expect(stand(p,'L',1)).toContainText('13,3 kg');await expect(dock(p).locator('.mn-ps')).toHaveText('Potje 3');
   await knop(p,'potok').click();await expect(dock(p)).toContainText('alle 3 koeien klaar');await breed(p);
   /* de groep is klaar, dus nu pas online, met het id van de koe */
   await expect.poll(()=>online(p).filter(x=>x.k==='mg').length).toBe(1);expect(online(p).find(x=>x.k==='mg').st.map(x=>[x.c,x.k])).toEqual([['koe-11',12.5],['koe-22',13.3],['koe-33',10]]);
-  await knop(p,'mel','[data-i="1"]').click();await tik(p,33);await knop(p,'liters').click();await tik(p,9);await expect(dock(p)).toContainText('Zelfde potje');await expect(dock(p).locator('.mn-val')).toHaveText('2');
+  await knop(p,'mel','[data-i="1"]').click();await tik(p,33);await knop(p,'liters').click();await tik(p,9);await expect(dock(p)).toContainText('Zelfde potje');await expect(dock(p).locator('.mn-ps')).toHaveText('Potje 2');
   await knop(p,'f','[data-f="cow"]').click();await tik(p,77);await expect(dock(p).getByRole('alert')).toContainText('Koe 77 is bij melking 1 niet genoteerd');
   await knop(p,'undo').click();await expect(stand(p,'L',0)).toContainText('33');
   await knop(p,'tab','[data-t="check"]').click();await expect(p.locator('.mn-rol')).toContainText('Potje 2 nog niet bevestigd');await expect(p.locator('.mn-rol')).not.toContainText('44');await plaat(p,'controle');await breed(p);expect(p.fout).toEqual([])});
@@ -40,7 +40,7 @@ test('monstername: koenummer verbeteren neemt het potje mee, of waarschuwt als h
   await fout(0,33);await expect(stand(p,'L',0)).toContainText('33');await expect(stand(p,'L',0)).toContainText('potje 1 ✓');await expect(dock(p).getByRole('alert')).toHaveCount(0);
   /* nu staat de oude koe ook bij melking 2 */
   await knop(p,'mel','[data-i="1"]').click();await stand(p,'L',0).click();await tik(p,22);await knop(p,'mel','[data-i="0"]').click();await fout(1,11);await expect(dock(p).getByRole('alert')).toContainText('zat al in potje 2 van koe 22. Dat monster klopt nu niet meer');await expect(stand(p,'L',1)).toContainText('potje 3');
-  await knop(p,'jar').click();await p.fill('#mn-jn','2');await p.locator('#mn-jf button.p').click();await expect(p.locator('#fe')).toHaveText('Potje 2 is al van koe 22.');await p.fill('#mn-jn','17');await p.locator('#mn-jf button.p').click();await expect(knop(p,'potok')).toHaveText('Zit op rij 2, plek 7');expect(p.fout).toEqual([])});
+  await knop(p,'jar').click();await p.fill('#mn-jn','2');await p.locator('#mn-jf button.p').click();await expect(p.locator('#fe')).toHaveText('Potje 2 is al van koe 22.');await p.fill('#mn-jn','17');await p.locator('#mn-jf button.p').click();await expect(knop(p,'potok')).toHaveText('Zit in potje 17');expect(p.fout).toEqual([])});
 
 test('monstername met nummerregistratie: per stand nummer, kg en potje, en de indeling blijft bij de stal',async({browser})=>{
   const p=await begin(browser,[inst({mi:undefined,st:[{id:'s1',t:'Stal Oost'},{id:'s2',t:'Stal West'}]}),koe(11,{sg:'s2'}),koe(12,{sg:'s1'})]);await p.evaluate(()=>{location.hash='monster'});await knop(p,'new').click();await expect(p.locator('#mn-sf button.p')).toHaveCount(0);await knop(p,'stal','[data-id="s2"]').click();
@@ -131,4 +131,4 @@ test('monstername: pdf van een bezoek, met kop op elke bladzijde en de koeien zo
   await p.evaluate(()=>{location.hash='monster'});await knop(p,'open').click();await knop(p,'tab','[data-t="check"]').click();await knop(p,'pdf').click();const q=p.locator('#pdfv canvas');await expect(q.first()).toHaveAttribute('data-klaar','1');expect(await q.count()).toBe(2);await plaat(p,'pdf');
   const[d]=await Promise.all([p.waitForEvent('download'),p.locator('[data-a="pdfbew"]').click()]),a=require('fs').readFileSync(await d.path());expect(d.suggestedFilename()).toBe(`monstername-${dag}.pdf`);if(process.env.PLAAT)require('fs').writeFileSync(process.env.PLAAT+'/monster.pdf',a);
   const t=await p.evaluate(async a=>{const d=await pdfjsLib.getDocument({data:new Uint8Array(a),isEvalSupported:false}).promise,u=[];for(let i=1;i<=d.numPages;i++)u.push((await(await d.getPage(i)).getTextContent()).items.map(x=>x.str).filter(x=>x.trim()).join(' '));return u},[...a]);
-  expect(t[0]).toContain('Melking 1: 06:05 tot 07:10, 70 koeien, 875 kg');expect(t[0]).toContain('Melking 2: niet ingevuld');expect(t[0]).toContain('12 rek 1, rij 2, plek 2 12 12,5 12,5');for(const x of t)expect(x).toContain('Potje Plek in het rek Koe Melking 1');expect(t[1]).toContain('Droog: 81');expect(t[1]).toContain('Niet gezien: 80');expect(p.fout).toEqual([])});
+  expect(t[0]).toContain('Melking 1: 06:05 tot 07:10, 70 koeien, 875 kg');expect(t[0]).toContain('Melking 2: niet ingevuld');expect(t[0]).toContain('12 12 12,5 12,5');for(const x of t)expect(x).toContain('Potje Koe Melking 1');expect(t[1]).toContain('Droog: 81');expect(t[1]).toContain('Niet gezien: 80');expect(p.fout).toEqual([])});

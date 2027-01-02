@@ -220,7 +220,7 @@ function bladL(){const J=+today().slice(0,4),K=L('koe').sort((a,b)=>nrV(a.nr,b.n
     L('rant').sort(opN).flatMap(o=>o.r.map(x=>[o.t,x.t,o.nu>0?kgR(o,x)/o.nu:'',o.nu,kgR(o,x)]))];
   T.Werkkaarten=[[['Werk',170,'t'],['Stand',85,'t'],['Graag op',100,'d',1],['Gedaan op',100,'d',1],['Oppervlakte (ha)',115,'2'],['Land',320,'w'],['Opmerking',260,'w',1]],
     [...wkO(),...wkG()].map(o=>{const P=opP(o);return[o.s,o.ok?'Klaar':'Open',o.d,o.ok,haS(P),P.map(p=>p.t).join(', '),o.opm]})];
-  T.Monstername=[[['Dag',100,'d'],['Stal',140,'t',1],['Melking',80,'0'],['Potje',70,'0',1],['Koe',90,'t'],['Kg',70,'1'],['Reden',200,'t',1],['Plek in het rek',140,'t',1]],MON.blad()];
+  T.Monstername=[[['Dag',100,'d'],['Stal',140,'t',1],['Melking',80,'0'],['Potje',70,'0',1],['Koe',90,'t'],['Kg',70,'1'],['Reden',200,'t',1]],MON.blad()];
   const grens=addM(today(),-36);
   T.Verplaatsingen=[[['Dag',100,'d'],['Van',170,'t'],['Naar',170,'t'],['Aantal',80,'0'],['Groep',150,'t',1],['Koenummers',360,'w',1]],regR().filter(x=>x.d>=grens).slice(0,3000).map(x=>[x.d,x.van,x.naar,x.tot,x.g,x.dr.map(q=>q[0]).join(', ')])];
   T.Grashoogte=[[['Dag',100,'d'],['Perceel',190,'t'],['Hoogte (cm, grashoogtemeter)',150,'1']],L('gm').sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.u-a.u).slice(0,3000).map(m=>[m.d,m.t,m.c])];

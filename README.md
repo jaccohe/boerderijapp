@@ -71,7 +71,7 @@ Het blad `Gegevens` is de opslag en staat verborgen. Daarnaast schrijft de app l
 - De indeling van de melkstal staat als `mi` bij de stal in `inst.st`, of in `inst.mi` als er geen stallen zijn. Niets daarvan is verplicht.
 - Uit de app komen: de koeien per stal (`mkN`), droge koeien, wachttijd voor melk, en wat een koe ongeveer geeft.
 - Een koe die hier gemolken wordt maar volgens de app ergens anders staat, is een vergeten verplaatsing (`elders`). Bij het invullen staat er een knop bij, en op Controle staan ze samen in een lijst. Verplaatsen gaat met `vlZ`, `grBij` en `vpM` uit `app.js`, dus met register, groep en verhuislijst. Per koe bewaart `w` waar ze stond bij het invullen, zodat een latere verplaatsing niet wordt teruggedraaid.
-- Welk potje van welke koe is volgt alleen uit de plek in het rek (`rekP`): potje 1 is rij 1, plek 1. Op de potjes zit geen code. Het rek is standaard 10 bij 10 potjes.
+- Welk potje van welke koe is volgt alleen uit de plek in het rek: linksboven is 1, en zo verder per rij. De app toont het nummer en wijst het potje aan in een tekening van het rek. Op de potjes zit geen code. Het rek is standaard 10 bij 10 potjes.
 - De pdf van een bezoek (`pdf`) loopt via `maakPdf` en `regOp` in `app.js`, net als het verplaatsingsregister.
 - Kg gaan alleen naar de melk per koe (`mlk`) als iemand daarop tikt, omgerekend naar liters (1,03 kg per liter).
 - Alle invoer van koe en kg loopt door `invoer`. Komt er later een kastje aan de melkstal, dan kan dat daar binnenkomen.
