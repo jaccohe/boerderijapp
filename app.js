@@ -1811,6 +1811,9 @@ function groepen(P){const G=P.map(p=>[p]);for(let i=0;i<G.length;i++)for(let j=i
 /* tekst afbreken op de breedte, in het lettertype dat k nu heeft; een te lang woord wordt geknipt */
 function regels(k,t,br){const u=[];let l='';for(let w of String(t||'').split(/\s+/).filter(Boolean)){if(l&&k.measureText(l+' '+w).width>br){u.push(l);l=''}else if(l){l+=' '+w;continue}while(k.measureText(w).width>br){let n=w.length-1;while(n>1&&k.measureText(w.slice(0,n)).width>br)n--;u.push(w.slice(0,n));w=w.slice(n)}l=w}if(l)u.push(l);return u}
 /* P staat op de kaart, T in de tabel; daar horen ook percelen zonder grens bij, want in het bericht staat alleen de link */
+/* een klein regeltje onderaan elk plaatje: waar het mee gemaakt is. z = lettergrootte, y = onderkant van de letters */
+const merkI=()=>merkI.p??=new Promise(z=>{const i=new Image;i.onload=()=>z(i);i.onerror=()=>{merkI.p=null;z(null)};i.src='icons/icon-192.png'});
+async function merk(k,x,y,z){const i=await merkI(),h=z*1.3;k.font=`400 ${z}px Signika,"Trebuchet MS",sans-serif`;k.fillStyle='#7d8c80';k.textBaseline='alphabetic';k.textAlign='right';const t='Gemaakt met boerderijapp.nl';k.fillText(t,x,y);if(i)k.drawImage(i,x-k.measureText(t).width-h-z*.35,y-h*.82,h,h);k.textAlign='left'}
 async function teken(P,erf,o,tot,T=P){
   const W=1600,R=130,pts=P.flatMap(p=>polys(p.g).flatMap(q=>q[0])),near=[...pts,...P.map(p=>p.inr).filter(Boolean),...(erf?[-1,1].map(d=>[erf[0]+d*.0014,erf[1]+d*.0009]):[])],w=near.map(wx),x0=Math.min(...w.map(a=>a[0])),x1=Math.max(...w.map(a=>a[0])),y0=Math.min(...w.map(a=>a[1])),y1=Math.max(...w.map(a=>a[1]));
   const S=Math.min((W-2*R)/Math.max(x1-x0,1e-9),(1600-2*R)/Math.max(y1-y0,1e-9),256*2**18.3),H=Math.round(Math.max(1000,Math.min(1600,(y1-y0)*S+2*R))),ox=(x0+x1)/2*S-W/2,oy=(y0+y1)/2*S-H/2,X=q=>{const a=wx(q);return[a[0]*S-ox,a[1]*S-oy]},pm=S/40075016.7/Math.cos(near[0][1]*Math.PI/180);
@@ -1820,7 +1823,7 @@ async function teken(P,erf,o,tot,T=P){
   F(44);const note=regels(k,o.opm??o.n??'',W-120),E=erf&&X(erf),er=Math.max(58,75*pm),sm=[50,100,200,500,1000,2000,5000].find(m=>m*pm>150)||5000,sl=sm*pm,sy=E&&E[1]>H/2?98:H;
   const C=P.map(p=>{const[a,b]=X(midden(p)),q=box(p.g),br=X([q[2],q[1]])[0]-X([q[0],q[1]])[0],hg=X([q[0],q[1]])[1]-X([q[0],q[3]])[1],ruim=br>190&&hg>150&&p.hv>0;return{a,ruim,y:ruim?b-24:b}});
   F(44);T.forEach((p,i)=>rows[i].n=[...(hv&&p.gh>0?[`${hT(p.gh,o)}, ${tonD(grasT([p]))}`]:[]),...regels(k,p.n,W-190)]);
-  const inr=P.some(p=>p.inr),voet=150+rows.length*62+rows.reduce((t,q)=>t+q.n.length*54,0)+(T.length>1?70:0)+(note.length?note.length*56+20:0)+(inr?54:0)+30;c.width=W;c.height=H+voet;
+  const inr=P.some(p=>p.inr),voet=150+rows.length*62+rows.reduce((t,q)=>t+q.n.length*54,0)+(T.length>1?70:0)+(note.length?note.length*56+20:0)+(inr?54:0)+30+50;c.width=W;c.height=H+voet;
   k.fillStyle='#d9e8c8';k.fillRect(0,0,W,H);let foto=false;
   if(!inCl()){const z=Math.max(8,Math.min(19,Math.round(Math.log2(S/256)))),t=S/2**z,js=[];for(let i=Math.floor(ox/t);i<=(ox+W)/t;i++)for(let j=Math.floor(oy/t);j<=(oy+H)/t;j++)js.push([i,j]);
     const n=await Promise.all(js.slice(0,220).map(async([i,j])=>{try{const q=await fetch(`${WM}hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/${z}/${i}/${j}.jpeg`);if(!q.ok)return 0;const b=await createImageBitmap(await q.blob()),a=Math.floor(i*t-ox),d=Math.floor(j*t-oy);k.drawImage(b,a,d,Math.ceil(i*t+t-ox)-a,Math.ceil(j*t+t-oy)-d);return 1}catch(e){return 0}}));foto=n.reduce((a,b)=>a+b,0)>js.length*.5}
@@ -1841,6 +1844,7 @@ async function teken(P,erf,o,tot,T=P){
   if(T.length>1){k.fillStyle='#17251c';k.fillRect(60,y,W-120,4);y+=50;F(38,700);k.fillText('Samen',130,y);k.textAlign='right';k.fillText(nf(T.reduce((t,p)=>t+p.ha,0),2)+' ha',960,y);if(!hv){if(grasT(T)>0)k.fillText(tonD(grasT(T)),W-60,y)}else if(rows.some(q=>q[4]))k.fillText(nf(T.reduce((t,p)=>t+p.ha*(p.hv||0),0))+' '+o.eh,W-60,y);k.textAlign='left';y+=20}
   if(note.length){y+=20;F(44);for(const l of note){y+=56;k.fillText(l,60,y)}y+=4}
   if(inr){y+=46;k.fillStyle='#e02a1a';k.beginPath();k.arc(77,y-12,14,0,7);k.fill();k.fillStyle='#17251c';F(36);k.fillText('Inrit van het perceel',110,y)}
+  await merk(k,W-60,c.height-26,26);
   const b=await new Promise(z=>c.toBlob(z,'image/jpeg',.9));if(!b)throw 0;return{b,foto}}
 async function plaatjes(o){if(o.rl)return[await rlPix(o)];const A=opP(o).map((p,i)=>({...p,nr:i+1})),P=A.filter(p=>p.g),erf=erfV(o);if(!P.length)return[];const G=groepen(P),out=[await teken(P,erf,o,A.length>P.length?'niet alle percelen staan op de kaart':'',A)];
   const alle=box({type:'MultiPolygon',coordinates:P.flatMap(p=>polys(p.g))}),ver=Math.hypot((alle[2]-alle[0])*68000,(alle[3]-alle[1])*111000)>2500||(erf&&boxM(alle,[...erf,...erf])>1500);
@@ -1888,8 +1892,8 @@ async function rlPix(o){try{await Promise.all(['400','600','700'].map(g=>documen
     if(o.n){y+=16;F(42);for(const r of regels(k,o.n,W-2*M)){y+=54;t(r,M,42,400,ink)}}
     for(const l of P){y+=50;if(T){k.fillStyle='#e9f2df';k.fillRect(0,y,W,96)}F(46,700);const br=W-2*M-330;y+=64;t(regels(k,l.t,br)[0]+(regels(k,l.t,br).length>1?'…':''),M,46,700,ink);t(rlN(l.nu),W-M,46,700,ink,'right');if(l.w){y+=32;F(36);for(const r of regels(k,'Voor '+l.w,W-2*M)){y+=50;t(r,M,36,400,ink)}y-=20}y+=84;t('kg',K2,32,400,mut,'right');t('op de weger',W-M,32,400,mut,'right');y+=20;let op=0;
       for(const x of l.r){op+=x.kg;if(T){k.fillStyle='#c3d3b8';k.fillRect(M,y,W-2*M,2)}F(44,600);const N=regels(k,x.t,K2-M-165);F(34);const U=x.u?regels(k,x.u,K2-M-165):[];N.forEach((r,i)=>{y+=i?50:58;t(r,M,44,600,ink);if(!i){t(kgT(x.kg),K2,50,700,ink,'right');t(kgT(op),W-M,50,400,ink,'right')}});for(const r of U){y+=42;t(r,M,34,400,mut)}y+=22}}
-    return y+50};
-  c.width=W;c.height=loop(0);k.fillStyle='#fff';k.fillRect(0,0,W,c.height);loop(1);const b=await new Promise(z=>c.toBlob(z,'image/jpeg',.9));if(!b)throw 0;return{b,foto:true}}
+    return y+84};
+  c.width=W;c.height=loop(0);k.fillStyle='#fff';k.fillRect(0,0,W,c.height);loop(1);await merk(k,W-M,c.height-24,24);const b=await new Promise(z=>c.toBlob(z,'image/jpeg',.9));if(!b)throw 0;return{b,foto:true}}
 /* bij de ontvanger: per rantsoen de nieuwste lijst die hier is geopend, zodat een oude link dat zelf zegt */
 const rlM=()=>{try{return JSON.parse(localStorage.getItem(KEY+'rl'))||{}}catch(e){return{}}};
 function rlOpen(o){const m=rlM();for(const l of o.rl)if(!(m[l.i]?.[0]>o.u))m[l.i]=[o.u,o.k];try{localStorage.setItem(KEY+'rl',JSON.stringify(Object.fromEntries(Object.entries(m).sort((a,b)=>b[1][0]-a[1][0]).slice(0,60))))}catch(e){}}
