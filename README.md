@@ -30,6 +30,8 @@ Groei van grasland in Teelt (`grSt` en `grSn` in `app.js`) gebruikt WDVI, net al
 
 Warmte en vocht in Teelt (`WVG`, `WVB` en `wvSt` in `app.js`) rekenen met dagwaarden van het KNMI, die de browser zelf ophaalt bij daggegevens.knmi.nl. Het KNMI heeft aangekondigd die dienst te vervangen door het Dataplatform, waarvoor een sleutel nodig is. Valt hij weg, dan verdwijnen alleen de regels over warmte en vocht.
 
+Grafieken (`gf` en `gfS` in `app.js`) zijn losse SVG's. Kleuren zijn `--k1` tot en met `--k8` in `style.css`, in die volgorde nagerekend op kleurenblindheid in licht en donker. Alles met `data-tip` toont bij aantikken zijn waarde onder de grafiek. Grafieken gebruiken alleen wat er al is en blijven weg bij te weinig gegevens.
+
 Deellinks (`#k=`) bevatten alles zelf, er staat niets op een server. Percelen van RVO gaan mee als een punt, en wie de link opent haalt de grens op bij PDOK. Zelf getekend land gaat met zijn grens mee. De oude links (`#o=`) moeten blijven werken.
 
 Voor de loonvoerder is er **Delen** bij Voer, Rantsoen (`rlD` in `app.js`). Die krijgt alleen een plaatje met de laadlijsten (`rlPix`), of de lijst als tekst als het toestel geen plaatje kan delen. Er gaat geen link mee: zonder server wordt die te lang. Eerder verstuurde links (`#r=`) moeten blijven openen (`leesRl`, `rlV`). Soort `rdl` (id `rldeel`) onthoudt per rantsoen wat er het laatst is gedeeld; wijkt het rantsoen daarvan af, dan staat er bij Voer en op Vandaag dat de gedeelde lijst niet meer klopt (`rlOud`). Bij de ontvanger staat in `boerderijhulp1rl` welke lijst per rantsoen de nieuwste is, zodat een oude link dat zelf zegt.
