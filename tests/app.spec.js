@@ -1144,26 +1144,52 @@ test('koeien verdelen: kiezen waarop, vergelijken, en soorten koeien bij elkaar'
   await p.fill('[data-dc="a"]','3');await expect(p.locator('#d-r')).toContainText('meer koeien in Stal 2 dan je invulde: 7');await expect(p.locator('#d-rest')).toContainText('De andere 17');await p.fill('[data-dc="a"]','12');
   await p.locator('summary',{hasText:'Manieren vergelijken'}).click();await expect(p.locator('[data-dw]')).toHaveCount(5);await p.locator('[data-dw="m"]').click();await expect(p.locator('#d-o')).toHaveValue('m');await foto(p,'verdelen');
   expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#dlg').scrollWidth<=document.querySelector('#dlg').clientWidth)).toBe(true);
-  r=await R();await expect(p.locator('#d-k')).toHaveText('Verhuislijst maken');await p.locator('#d-k').click();await expect(p.locator('#dlg h2')).toHaveText('Verhuislijst');await p.locator('[data-a="vlal"]').click();await expect(p.locator('#dlg')).toContainText('Alle koeien zijn verhuisd');await p.locator('[data-a="vlweg"]').click();await expect(p.locator('#dlg')).toBeHidden();const l=await lokaal(p);expect(l.filter(x=>x.k==='koe'&&x.sg==='a').map(x=>+x.nr).sort((a,b)=>a-b)).toEqual(r.a.sort((a,b)=>a-b));expect(l.find(x=>x.k==='inst').vd).toMatchObject({op:'m',cs:'b',vz:'a'});
+  r=await R();await expect(p.locator('#d-k')).toHaveText('Verder met verhuizen');await p.locator('#d-k').click();await expect(p.locator('#dlg h2')).toHaveText('Koeien verhuizen');await p.locator('[data-a="vlal"]').click();await expect(p.locator('#dlg')).toContainText('Deze stap is klaar');await p.locator('#vl-l button.p[data-a="vlr"]').click();await p.locator('[data-a="vlal"]').click();await expect(p.locator('#dlg')).toContainText('Alle koeien zijn verhuisd');await p.locator('[data-a="vlweg"]').click();await expect(p.locator('#dlg')).toBeHidden();const l=await lokaal(p);expect(l.filter(x=>x.k==='koe'&&x.sg==='a').map(x=>+x.nr).sort((a,b)=>a-b)).toEqual(r.a.sort((a,b)=>a-b));expect(l.find(x=>x.k==='inst').vd).toMatchObject({op:'m',cs:'b',vz:'a'});
   /* de keuze blijft bewaard */
   await p.locator('[data-a="vdeel"]').click();await expect(p.locator('#d-o')).toHaveValue('m');await expect(p.locator('#d-r')).toContainText('Alle koeien staan al goed');expect(p.fout).toEqual([])});
 /* vier koeien, 1 en 2 moeten ruilen. Koe 1 staat ook op de locatie Stal 2, koe 2 loopt in de wei */
-test('verhuislijst: afvinken verhuist de koe, met register, en weer uitvinken laat niets achter',async({browser})=>{
-  const K=[1,2,3,4].map(n=>({...koe(n),mlk:[20,40,41,19][n-1],la:3,sg:n%2?'a':'b'}));Object.assign(K[0],{w:'S:a',wt:'Stal 2',wd:'2026-01-02'});Object.assign(K[1],{w:'wei',wt:'Lange stuk',wd:'2026-01-02'});
-  const p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},st:[{id:'a',t:'Stal 2'},{id:'b',t:'Stal 3'}],vd:{op:'m',hoog:'a',min:0,cap:{a:2}},u:1},{id:'wei',k:'plek',t:'Lange stuk',u:1},...K]);
-  const c=async n=>(await lokaal(p)).find(x=>x.id==='koe-'+n),vp=()=>soort(p,'vp'),knop=n=>p.locator('#dlg [data-a="vlt"][data-id="koe-'+n+'"]');
-  await veeT(p);await p.locator('[data-a="vv"][data-v="b"]').click();await p.locator('[data-a="vdeel"]').click();await p.locator('#d-k').click();
-  await expect(p.locator('#dlg [data-vl="a"]')).toContainText('Naar Stal 2');await expect(knop(2)).toHaveCount(1);await expect(p.locator('#dlg [data-a="vlt"]')).toHaveCount(2);await expect(p.locator('#dlg')).toContainText('0 van 2 verhuisd');
-  /* de koe staat nog in haar oude stal; het bericht heeft alle nummers per stal */
-  expect([(await c(1)).sg,(await c(2)).sg]).toEqual(['a','b']);const wa=p.locator('#dlg a.kn.p');if(await wa.count())expect(decodeURIComponent(await wa.getAttribute('href'))).toContain('Naar Stal 2 (1):\n2\n\nNaar Stal 3 (1):\n1');
-  const voor=await c(1);await knop(1).click();await expect(p.locator('#dlg')).toContainText('1 van 2 verhuisd');expect(await c(1)).toMatchObject({sg:'b',w:'S:b'});let v=await vp();expect(v.length).toBe(1);expect(v[0]).toMatchObject({w:'S:b',dr:[['koe-1','1','','Stal 2','','2026-01-02']]});
+const verhK=()=>{const K=[1,2,3,4].map(n=>({...koe(n),wn:String(1000+n),mlk:[20,40,41,19][n-1],la:3,sg:n%2?'a':'b'}));Object.assign(K[0],{w:'S:a',wt:'Stal 2',wd:'2026-01-02'});Object.assign(K[1],{w:'wei',wt:'Lange stuk',wd:'2026-01-02'});return K},
+  verhI=x=>({id:'inst',k:'inst',mod:{vee:1},st:[{id:'a',t:'Stal 2'},{id:'b',t:'Stal 3'}],vd:{op:'m',hoog:'a',min:0,cap:{a:2}},u:1,...x}),wei={id:'wei',k:'perc',t:'Lange stuk',ha:2,gew:'Grasland, blijvend',u:1},
+  naarVerd=async p=>{await veeT(p);await p.locator('[data-a="vv"][data-v="b"]').click();await p.locator('[data-a="vdeel"]').click()},
+  vlK=(p,n)=>p.locator('#dlg .gk [data-a="vlt"][data-id="koe-'+n+'"]'),stap=(p,n)=>p.locator('#dlg .chips [data-a="vlr"]').nth(n-1);
+test('verhuislijst: stap voor stap afvinken verhuist de koe, met register, en weer uitvinken laat niets achter',async({browser})=>{
+  const p=await nieuw(browser,null,null,[verhI(),wei,...verhK()]),c=async n=>(await lokaal(p)).find(x=>x.id==='koe-'+n),vp=()=>soort(p,'vp');
+  await naarVerd(p);await p.locator('#d-k').click();await expect(p.locator('#vl-s')).toContainText('Nog 2 koeien');await expect(p.locator('#dlg .chips button')).toHaveCount(2);await expect(p.locator('#dlg h3')).toHaveText('Van Stal 3 naar Stal 2');
+  /* de koe staat nog in haar oude stal; het bericht heeft alle nummers per stap */
+  expect([(await c(1)).sg,(await c(2)).sg]).toEqual(['a','b']);const wa=p.locator('#dlg a.kn');if(await wa.count())expect(decodeURIComponent(await wa.getAttribute('href'))).toContain('Van Stal 3 naar Stal 2 (1):\n2\n\nVan Stal 2 naar Stal 3 (1):\n1');
+  const voor=await c(1);await stap(p,2).click();await vlK(p,1).click();await expect(p.locator('#vl-s')).toContainText('1 van 2 verhuisd');expect(await c(1)).toMatchObject({sg:'b',w:'S:b'});let v=await vp();expect(v.length).toBe(1);expect(v[0]).toMatchObject({w:'S:b',dr:[['koe-1','1','','Stal 2','','2026-01-02']]});
   /* per ongeluk: alles weer zoals het was */
-  await knop(1).click();await expect(p.locator('#dlg')).toContainText('0 van 2 verhuisd');const na=await c(1);expect({...na,u:0}).toEqual({...voor,u:0});expect((await vp()).length).toBe(0);
-  await knop(1).click();await p.locator('#dlg [data-a="dicht"]').click();await expect(p.locator('#mkb')).toContainText('Nog 1 koe te verhuizen');
-  await p.reload();await p.locator('#n [data-t="vandaag"]').click();await expect(p.locator('main')).toContainText('1 naar Stal 2');await foto(p,'verhuis-vandaag');await p.locator('main [data-a="vlo"]').click();await foto(p,'verhuis');
-  /* koe 2 loopt in de wei: alleen de melkstal verandert */
-  await knop(2).click();await expect(p.locator('#dlg')).toContainText('Alle koeien zijn verhuisd');expect(await c(2)).toMatchObject({sg:'a',w:'wei'});expect((await vp()).length).toBe(1);
-  await p.locator('[data-a="vlweg"]').click();await expect(p.locator('main [data-a="vlo"]')).toHaveCount(0);expect((await soort(p,'vl')).length).toBe(0);expect(p.fout).toEqual([])});
+  await vlK(p,1).click();await expect(p.locator('#vl-s')).toContainText('Nog 2 koeien');const na=await c(1);expect({...na,u:0}).toEqual({...voor,u:0});expect((await vp()).length).toBe(0);
+  await vlK(p,1).click();await p.locator('#dlg [data-a="dicht"]').click();await expect(p.locator('#mkb')).toContainText('Nog 1 koe te verhuizen');
+  await p.reload();await p.locator('#n [data-t="vandaag"]').click();await expect(p.locator('h1')).toHaveText('1 ding te doen');await expect(p.locator('main')).toContainText('1 naar Stal 2. 1 van 2 klaar');await foto(p,'verhuis-vandaag');await p.locator('main [data-a="vlo"]').click();
+  /* het nummer typen, ook het werknummer. Koe 2 loopt in de wei: alleen de melkstal verandert */
+  await p.fill('#vl-q','3');await expect(p.locator('#vl-l')).toContainText('Koe 3 hoeft niet te verhuizen. Ze hoort in Stal 2');await p.fill('#vl-q','99');await expect(p.locator('#vl-l')).toContainText('staat niet bij Vee');await p.fill('#vl-q','1002');await expect(p.locator('#vl-l')).toContainText('Koe 2 moet naar');
+  await p.locator('#vl-l button.p').click();await expect(p.locator('#vl-s')).toContainText('Alle koeien zijn verhuisd');await expect(p.locator('#vl-q')).toHaveValue('');expect(await c(2)).toMatchObject({sg:'a',w:'wei'});expect((await vp()).length).toBe(1);
+  await p.locator('#vl-v [data-a="vlweg"]').click();await expect(p.locator('main [data-a="vlo"]')).toHaveCount(0);expect((await soort(p,'vl')).length).toBe(0);expect(p.fout).toEqual([])});
+/* eerste keer: nog geen melkstal bij de koeien. 1, 2 en 3 staan in de Ligboxenstal, dat is Stal 2. Van koe 4 is niets bekend */
+test('verhuislijst bij de eerste indeling: de app vraagt een keer waar de melkstal is en vergelijkt daarna met de locatie',async({browser})=>{
+  const K=verhK().map((c,i)=>({...c,sg:'',...(i<3?{w:'lig',wt:'Ligboxenstal',wd:'2026-01-02'}:{w:undefined})}));
+  const p=await nieuw(browser,null,null,[verhI(),{id:'lig',k:'plek',t:'Ligboxenstal',u:1},...K]),l=async()=>{const a=await lokaal(p);return[1,2,3,4].map(n=>{const c=a.find(x=>x.id==='koe-'+n);return[c.sg,c.w||'']})};
+  await naarVerd(p);await expect(p.locator('#dlg h2')).toHaveText('Waar zijn je melkstallen?');await expect(p.locator('#wkf')).toContainText('Ligboxenstal, 3 koeien');await foto(p,'verhuis-vraag');await p.selectOption('[data-wk="lig"]','a');await p.locator('#wkf button.p').click();
+  await p.locator('#d-k').click();await expect(p.locator('#dlg h2')).toHaveText('Staan de koeien al goed?');await expect(p.locator('#dlg')).toContainText('Van 1 koe weet de app nog niet');await p.locator('#vd-l').click();
+  /* 2 en 3 staan al goed en zijn meteen vastgelegd; 1 moet weg en 4 is onbekend */
+  expect(await l()).toEqual([['','lig'],['a','lig'],['a','lig'],['','']]);await expect(p.locator('#vl-s')).toContainText('Nog 2 koeien');await expect(p.locator('#dlg h3')).toHaveText('Van Ligboxenstal naar Stal 3');
+  await p.locator('[data-a="vlal"]').click();await p.locator('#vl-l button.p').click();await expect(p.locator('#dlg h3')).toHaveText('Naar Stal 3');await p.locator('[data-a="vlal"]').click();await p.locator('#vl-v [data-a="vlweg"]').click();
+  expect(await l()).toEqual([['b','S:b'],['a','lig'],['a','lig'],['b','']]);expect((await soort(p,'vp')).map(v=>v.dr.map(q=>q[3]))).toEqual([['Ligboxenstal']]);
+  /* daarna vraagt hij het niet meer */
+  await p.locator('[data-a="vdeel"]').click();await expect(p.locator('#dlg h2')).toHaveText('Koeien verdelen');await expect(p.locator('#d-r')).toContainText('Alle koeien staan al goed');expect(p.fout).toEqual([])});
+test('melkstal en locatie kloppen niet: staat op Vandaag, en is op twee manieren op te lossen',async({browser})=>{
+  const K=verhK();Object.assign(K[2],{w:'S:b',wt:'Stal 3',wd:'2026-01-02'});
+  for(const zo of[0,1]){const p=await nieuw(browser,null,null,[verhI(),wei,...K]),c=async()=>(await lokaal(p)).find(x=>x.id==='koe-3');
+    await p.locator('#n [data-t="vandaag"]').click();await expect(p.locator('main')).toContainText('1 koe staat niet in de goede melkstal');await p.locator('main [data-a="mkfout"]').click();await expect(p.locator('#dlg')).toContainText('3 staat in Stal 3, hoort in Stal 2');
+    if(zo){await p.locator('[data-a="mkzo"]').click();expect(await c()).toMatchObject({sg:'b',w:'S:b'})}else{await p.locator('[data-a="mklijst"]').click();await expect(p.locator('#dlg h3')).toHaveText('Van Stal 3 naar Stal 2');await vlK(p,3).click();expect(await c()).toMatchObject({sg:'a',w:'S:a'});
+      await vlK(p,3).click();expect(await c()).toMatchObject({sg:'a',w:'S:b'});await vlK(p,3).click();await p.locator('#vl-v [data-a="vlweg"]').click()}
+    await expect(p.locator('main')).not.toContainText('goede melkstal');expect(p.fout).toEqual([]);await p.context().close()}});
+test('verhuislijst met 400 koeien blijft vlot',async({browser})=>{
+  const K=Array.from({length:400},(_,i)=>({...koe(i+1),mlk:20+i%30,la:3,sg:i%2?'b':'a',w:i%2?'S:b':'S:a',wt:'x',wd:'2026-01-02'})),p=await nieuw(browser,null,null,[verhI({vd:{op:'m',hoog:'a',min:0,cap:{a:200}}}),...K]);
+  await naarVerd(p);await p.locator('#d-k').click();const n=await p.locator('#dlg .gk button').count();expect(n).toBeGreaterThan(50);await foto(p,'verhuis-400');
+  const ms=await p.evaluate(()=>{const b=document.querySelector('#dlg .gk [data-a="vlt"]'),t=performance.now();b.click();return performance.now()-t});console.log('tik',Math.round(ms),'ms');expect(ms).toBeLessThan(1500);
+  await p.fill('#vl-q','2');await foto(p,'verhuis-nummer');await p.fill('#vl-q','');await p.locator('[data-a="vlal"]').click();await expect(p.locator('#vl-l')).toContainText('Deze stap is klaar');expect((await soort(p,'vp')).length).toBe(1);expect(p.fout).toEqual([])});
 test('geen resten van een samenvoeging in de bestanden',()=>{for(const f of['app.js','style.css','sw.js','index.html'])expect(require('fs').readFileSync(require('path').join(__dirname,'..',f),'utf8')).not.toMatch(/^(<{7}|>{7}|\|{7}) /m)});
 
 test('kuil vanuit de werkkaart: land, hectares en hoogte staan klaar, een lege silo ook, en bewaren is een tik',async({browser})=>{
