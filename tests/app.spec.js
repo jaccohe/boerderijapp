@@ -735,7 +735,7 @@ test('teelt: hele geschiedenis sinds 2009, ook als eerder tien jaar is opgehaald
   await p.locator('#hisb').click();await expect(p.locator('#toast')).toContainText('Geschiedenis opgehaald');await expect(p.locator('main .empty')).toHaveCount(0);
   await tl('Kamp').locator('summary').click();await expect(dt('Kamp')).toHaveText(Array.from({length:J-2009},(_,i)=>String(J-1-i)));await expect(dd('Kamp').last()).toHaveText('Tarwe 2009');await foto(p,'teelt-his');
   /* geen opgave gevonden: dat staat er, en de app vraagt niet opnieuw om op te halen */
-  await p.locator('#tg>summary').click();await tl('Ver').locator('summary').click();await expect(dd('Ver').last()).toHaveText('Geen opgave gevonden');await expect(dt('Ver').last()).toHaveText(`2009 t/m ${J-2}`);
+  await tl('Ver').locator('summary').click();await expect(dd('Ver').last()).toHaveText('Geen opgave gevonden');await expect(dt('Ver').last()).toHaveText(`2009 t/m ${J-2}`);
   await p.setViewportSize({width:320,height:568});expect(await past(p)).toBe(true);expect(p.fout).toEqual([])});
 test('teelt: lijst voor RVO met gewascodes',async({browser})=>{
   const J=new Date().getFullYear(),d=new Date().getMonth()>7?1:0,y=J+d,P=(id,i,gew,gc,x)=>vlak(id,i*210,0,200,200,{gew,gc,gj:y-1,...x});
@@ -756,6 +756,11 @@ test('teelt: grasland staat ingeklapt onder de andere gewassen',async({browser})
   /* open blijft open, ook na een wijziging, en wat geen gras meer is gaat naar de lijst erboven */
   await foto(p,'teelt-dicht');await g.locator('>summary').click();await expect(s('Wei')).toBeVisible();await foto(p,'teelt-open');await s('Kamp').selectOption('Snijmaïs');await expect(g.locator('>summary')).toHaveText('Grasland 1 stuk, 3 ha');await expect(s('Wei')).toBeVisible();await expect(g.locator('select')).toHaveCount(1);
   await g.locator('>summary').click();await expect(s('Wei')).toBeHidden();await expect(s('Kamp')).toBeVisible();expect(p.fout).toEqual([])});
+
+test('teelt: ook samengevoegd grasland en tijdelijk grasland zonder keuze zitten onder Grasland',async({browser})=>{
+  const J=new Date().getFullYear(),d=new Date().getMonth()>7?1:0,y=J+d,pe=(id,ha,x)=>({id,k:'perc',t:id,ha,gj:y-1,u:1,...x}),p=await nieuw(browser,null,null,[{id:'l1',k:'land',t:'Steeg 3',u:1},pe('a1',4,{ld:'l1',gew:'Grasland, blijvend'}),pe('a2',3,{ld:'l1',gew:'Overige gras, groenbemesting, vanggewas'}),pe('Steeg 2',9.78,{gew:'Grasland, tijdelijk'}),pe('Kerkweg',2.74,{gew:'Maïs, snij-',tl:{[y]:'Snijmaïs'}}),pe('Nieuw',1,{gew:'Maïs, snij-'})]);
+  await p.evaluate(()=>{location.hash='teelt'});await expect(p.locator('#tg>summary')).toHaveText('Grasland 2 stukken, 16,78 ha');for(const t of['Steeg 2','Steeg 3'])await expect(p.getByLabel(`Gewas ${y} op ${t}`)).toBeHidden();for(const t of['Kerkweg','Nieuw'])await expect(p.getByLabel(`Gewas ${y} op ${t}`)).toBeVisible();
+  await p.locator('#tg>summary').click();await p.getByLabel(`Gewas ${y} op Steeg 2`).selectOption('Snijmaïs');await expect(p.locator('#tg>summary')).toHaveText('Grasland 1 stuk, 7 ha');expect(p.fout).toEqual([])});
 
 test('teelt: met alleen grasland staat de lijst open',async({browser})=>{
   const y=new Date().getFullYear(),p=await nieuw(browser,null,null,[{id:'Wei',k:'perc',t:'Wei',ha:3,tl:{[y]:'Blijvend grasland',[y+1]:'Blijvend grasland'},u:1}]);await p.evaluate(()=>{location.hash='teelt'});await expect(p.getByLabel(/op Wei$/)).toBeVisible();expect(p.fout).toEqual([])});
