@@ -1224,7 +1224,7 @@ test('verhuislijst: stap voor stap afvinken verhuist de koe, met register, en we
 test('verhuislijst bij de eerste indeling: de app vraagt een keer waar de melkstal is en vergelijkt daarna met de locatie',async({browser})=>{
   const K=verhK().map((c,i)=>({...c,sg:'',...(i<3?{w:'lig',wt:'Ligboxenstal',wd:'2026-01-02'}:{w:undefined})}));
   const p=await nieuw(browser,null,null,[verhI(),{id:'lig',k:'plek',t:'Ligboxenstal',u:1},...K]),l=async()=>{const a=await lokaal(p);return[1,2,3,4].map(n=>{const c=a.find(x=>x.id==='koe-'+n);return[c.sg,c.w||'']})};
-  await naarVerd(p);await expect(p.locator('#dlg h2')).toHaveText('Waar zijn je melkstallen?');await expect(p.locator('#wkf')).toContainText('Ligboxenstal, 3 koeien');await foto(p,'verhuis-vraag');await p.selectOption('[data-wk="lig"]','a');await p.locator('#wkf button.p').click();
+  await naarVerd(p);await expect(p.locator('#dlg h2')).toHaveText('Wat hoort bij welke melkstal?');await expect(p.locator('#wkf')).toContainText('Ligboxenstal, 3 koeien');await foto(p,'verhuis-vraag');await p.selectOption('[data-wk="lig"]','a');await p.locator('#wkf button.p').click();
   await p.locator('#d-k').click();await expect(p.locator('#dlg h2')).toHaveText('Staan de koeien al goed?');await expect(p.locator('#dlg')).toContainText('Van 1 koe weet de app nog niet');await p.locator('#vd-l').click();
   /* 2 en 3 staan al goed en zijn meteen vastgelegd; 1 moet weg en 4 is onbekend */
   expect(await l()).toEqual([['','lig'],['a','lig'],['a','lig'],['','']]);await expect(p.locator('#vl-s')).toContainText('Nog 2 koeien');await expect(p.locator('#dlg h3')).toHaveText('Van Ligboxenstal naar Stal 3');
@@ -1235,10 +1235,42 @@ test('verhuislijst bij de eerste indeling: de app vraagt een keer waar de melkst
 test('melkstal en locatie kloppen niet: staat op Vandaag, en is op twee manieren op te lossen',async({browser})=>{
   const K=verhK();Object.assign(K[2],{w:'S:b',wt:'Stal 3',wd:'2026-01-02'});
   for(const zo of[0,1]){const p=await nieuw(browser,null,null,[verhI(),wei,...K]),c=async()=>(await lokaal(p)).find(x=>x.id==='koe-3');
-    await p.locator('#n [data-t="vandaag"]').click();await expect(p.locator('main')).toContainText('1 koe staat niet in de goede melkstal');await p.locator('main [data-a="mkfout"]').click();await expect(p.locator('#dlg')).toContainText('3 staat in Stal 3, hoort in Stal 2');
+    await p.locator('#n [data-t="vandaag"]').click();await expect(p.locator('main')).toContainText('1 koe staat niet in de goede melkstal');await p.locator('main [data-a="mkfout"]').click();await expect(p.locator('#dlg')).toContainText('1 koe van Stal 3 naar Stal 2');
     if(zo){await p.locator('[data-a="mkzo"]').click();expect(await c()).toMatchObject({sg:'b',w:'S:b'})}else{await p.locator('[data-a="mklijst"]').click();await expect(p.locator('#dlg h3')).toHaveText('Van Stal 3 naar Stal 2');await vlK(p,3).click();expect(await c()).toMatchObject({sg:'a',w:'S:a'});
       await vlK(p,3).click();expect(await c()).toMatchObject({sg:'a',w:'S:b'});await vlK(p,3).click();await p.locator('#vl-v [data-a="vlweg"]').click()}
     await expect(p.locator('main')).not.toContainText('goede melkstal');expect(p.fout).toEqual([]);await p.context().close()}});
+/* verzonnen bedrijf: 176 koeien in twee groepen, 140 geven melk en zijn gelijk verdeeld, en de grote groep staat in januari op een weiland */
+const stalGroepen=()=>{const stal=(i)=>i<140?(i%2?'a':'b'):'',K=Array.from({length:176},(_,i)=>({...koe(i+1),la:3,g:'2026-06-01',gr:i<25?'g2':'g3',sg:stal(i),...(i<140?{mlk:20+i%25}:i<164?{dr:'2026-12-01'}:{})}));
+  return[{id:'inst',k:'inst',mod:{vee:1},st:[{id:'a',t:'Stal Oost'},{id:'b',t:'Stal West'}],u:1},{id:'wei1',k:'perc',t:'Kerkweide',ha:5,gew:'Grasland, blijvend',u:1},{id:'g2',k:'groep',t:'Melkkoeien Oost',n:0,w:'S:a',wt:'Stal Oost',d:'2026-12-20',log:[],u:1},{id:'g3',k:'groep',t:'Melkkoeien West',n:0,w:'wei1',wt:'Kerkweide',d:'2026-12-20',log:[],u:1},...K]},
+  winter=p=>p.clock.setFixedTime(new Date('2027-01-02T10:00:00+01:00'));
+test('groepen en melkstallen: ook van een groep in de wei weet de app de stal, dus er komt een verhuisactie',async({browser})=>{
+  const c=await browser.newContext({serviceWorkers:'block'}),p=await c.newPage();await winter(p);await c.route('**/percelen/index.json',r=>r.fulfill({status:404}));await binnen(c,stalGroepen());p.fout=fouten(p);await p.goto('/');
+  const K=async()=>(await lokaal(p)).filter(x=>x.k==='koe'),tel=async f=>(await K()).filter(f).length;
+  await veeT(p);await p.locator('[data-a="vv"][data-v="b"]').click();await expect(p.locator('#mkr summary')).toHaveText('36 koeien zonder melkstal: 24 droog, 12 geen melk bekend uit de MPR');await foto(p,'stalgroep-voor');
+  /* de groep hoort bij zijn stal en weidt ernaast. Dat leidt de app af uit de naam: geen vraag, en er is nog niets veranderd */
+  await expect(p.locator('#grb')).toContainText('Stal West, weidt op Kerkweide');await expect(p.locator('#mkb')).toContainText('71 koeien staan niet in de goede melkstal');expect((await soort(p,'groep')).some(g=>g.ms)).toBe(false);
+  await p.locator('#mkb [data-a="mkfout"]').click();await expect(p.locator('#dlg h2')).toHaveText('Moeten deze koeien verhuizen?');
+  /* in groep 2 (koe 1-25) horen de 13 oneven nummers in stal b; in groep 3 (26-140) de 58 even nummers in stal a */
+  await expect(p.locator('#dlg')).toContainText('13 koeien van Stal Oost naar Stal West');await expect(p.locator('#dlg')).toContainText('58 koeien van Stal West naar Stal Oost');await foto(p,'stalgroep-keuze');await p.locator('[data-a="mklijst"]').click();await expect(p.locator('#vl-s')).toContainText('Nog 71 koeien');
+  const k1=async()=>(await K()).find(x=>x.nr==='1'),voor=await k1();await p.fill('#vl-q','1');await p.locator('#vl-l button.p').click();expect(await k1()).toMatchObject({sg:'b',gr:'g3',w:'wei1'});await p.fill('#vl-q','1');await p.locator('#vl-l button[data-a="vlt"]').first().click();const na=await k1();expect({...na,u:0}).toEqual({...voor,u:0});
+  await p.locator('[data-a="vlal"]').click();await p.locator('#vl-l button.p').click();await p.locator('[data-a="vlal"]').click();await expect(p.locator('#vl-s')).toContainText('Alle koeien zijn verhuisd');await p.locator('#vl-v [data-a="vlweg"]').click();
+  /* groep, locatie en melkstal zeggen nu hetzelfde */
+  expect(await tel(x=>x.mlk>0&&x.sg==='a'&&x.gr==='g2')).toBe(70);expect(await tel(x=>x.mlk>0&&x.sg==='b'&&x.gr==='g3')).toBe(70);await expect(p.locator('#mkb')).not.toContainText('goede melkstal');await expect(p.locator('#mkb')).not.toContainText('Kloppen je groepen');await foto(p,'stalgroep-na');
+  /* in het register staat een verhuizing van stal naar stal, zonder het weiland */
+  const V=(await soort(p,'vp')).filter(v=>v.mk);expect(V.map(v=>[v.w,v.dr.length]).sort()).toEqual([['S:a',58],['S:b',13]]);expect(new Set(V.flatMap(v=>v.dr.map(d=>d[3])))).toEqual(new Set(['Stal Oost','Stal West']));
+  await p.locator('[data-a="vv"][data-v="g"]').click();await expect(p.locator('section.lc',{hasText:'Melkkoeien West'}).locator('h3')).toHaveText('Stal West');await expect(p.locator('section.lc',{hasText:'Melkkoeien West'})).toContainText('weidt op Kerkweide');await foto(p,'stalgroep-locaties');expect(p.fout).toEqual([]);await c.close()});
+test('groepen en melkstallen: weiden geeft nooit een verhuisactie, en al verhuisd is een tik',async({browser})=>{
+  const c=await browser.newContext({serviceWorkers:'block'}),p=await c.newPage();await winter(p);await c.route('**/percelen/index.json',r=>r.fulfill({status:404}));await binnen(c,stalGroepen());p.fout=fouten(p);await p.goto('/');
+  await p.locator('main [data-a="mkfout"]').click();await p.locator('[data-a="mkal"]').click();const K=(await lokaal(p)).filter(x=>x.k==='koe'&&x.mlk>0);expect([K.filter(x=>x.gr==='g2').length,K.filter(x=>x.gr==='g3').length]).toEqual([70,70]);expect((await soort(p,'groep')).find(g=>g.id==='g3').w).toBe('wei1');
+  await expect(p.locator('main')).not.toContainText('goede melkstal');
+  expect(p.fout).toEqual([]);await c.close();
+  /* kloppende groepen: op stal of in de wei maakt niets uit */
+  for(const w of['S:b','wei1']){const c=await browser.newContext({serviceWorkers:'block'}),p=await c.newPage();await winter(p);await c.route('**/percelen/index.json',r=>r.fulfill({status:404}));await binnen(c,stalGroepen().map(x=>x.id==='g3'?{...x,w,wt:w==='wei1'?'Kerkweide':'Stal West'}:x.sg?{...x,gr:x.sg==='a'?'g2':'g3'}:x));await p.goto('/');
+    await veeT(p);await p.locator('[data-a="vv"][data-v="b"]').click();await expect(p.locator('#grb')).toContainText(w==='wei1'?'Stal West, weidt op Kerkweide':'Stal West');await expect(p.locator('#mkb')).not.toContainText('goede melkstal');await c.close()}});
+test('groepen en melkstallen: zegt niets bij welke stal een groep hoort, dan vraagt de app het een keer',async({browser})=>{
+  const c=await browser.newContext({serviceWorkers:'block'}),p=await c.newPage();await winter(p);await c.route('**/percelen/index.json',r=>r.fulfill({status:404}));await binnen(c,stalGroepen().map(x=>x.id==='g3'?{...x,t:'Koppel Noord'}:x));p.fout=fouten(p);await p.goto('/');
+  await p.locator('main [data-a="wkal"]').click();await expect(p.locator('[data-gm="g2"]')).toHaveValue('a');await expect(p.locator('[data-gm="g3"]')).toHaveValue('');await foto(p,'stalgroep-vraag');await p.selectOption('[data-gm="g3"]','b');await p.locator('#wkf button.p').click();
+  await expect(p.locator('#dlg')).toContainText('58 koeien van Stal West naar Stal Oost');expect((await soort(p,'groep')).find(g=>g.id==='g3')).toMatchObject({ms:'b',w:'wei1'});expect(p.fout).toEqual([]);await c.close()});
 test('verhuislijst met 400 koeien blijft vlot',async({browser})=>{
   const K=Array.from({length:400},(_,i)=>({...koe(i+1),mlk:20+i%30,la:3,sg:i%2?'b':'a',w:i%2?'S:b':'S:a',wt:'x',wd:'2026-01-02'})),p=await nieuw(browser,null,null,[verhI({vd:{op:'m',hoog:'a',min:0,cap:{a:200}}}),...K]);
   await naarVerd(p);await p.locator('#d-k').click();const n=await p.locator('#dlg .gk button').count();expect(n).toBeGreaterThan(50);await foto(p,'verhuis-400');
