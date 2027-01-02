@@ -30,6 +30,8 @@ Groei van grasland in Teelt (`grSt` en `grSn` in `app.js`) gebruikt WDVI, net al
 
 Deellinks (`#k=`) bevatten alles zelf, er staat niets op een server. Percelen van RVO gaan mee als een punt, en wie de link opent haalt de grens op bij PDOK. Zelf getekend land gaat met zijn grens mee. De oude links (`#o=`) moeten blijven werken.
 
+Voor de loonvoerder is er **Delen** bij Voer, Rantsoen (`rlD` in `app.js`). De link (`#r=`) bevat alleen de laadlijsten: rantsoen, stal of groep, aantal dieren, voer, kilo's en uit welke kuil. Soort `rdl` (id `rldeel`) onthoudt per rantsoen wat er het laatst is gedeeld; wijkt het rantsoen daarvan af, dan staat er bij Voer en op Vandaag dat de gedeelde lijst niet meer klopt (`rlOud`). Bij de ontvanger staat in `boerderijhulp1rl` welke lijst per rantsoen de nieuwste is, zodat een oude link dat zelf zegt.
+
 ## Gras vergelijken
 
 `grasD` in `app.js` zet grasland op volgorde met de nieuwste heldere beelden van Sentinel-2 en Landsat (HLS), via Microsoft Planetary Computer. Er wordt niets van bewaard. Het geeft met opzet geen kilo's: in de praktijktest van Wageningen (rapport 1251) was dat per snede te onnauwkeurig. Radar en doorrekenen met verwachte grasgroei zijn geprobeerd en hielpen niet; de cijfers staan in het commentaar bij `EXL`.
