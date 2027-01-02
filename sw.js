@@ -1,3 +1,3 @@
 /* Gemaakt door .github/workflows/versie.yml na elke samenvoeging. Niet zelf wijzigen; de code staat in sw-app.js. */
-const VERSIE='217';
-importScripts('sw-app.js?v=217');
+const VERSIE='221';
+importScripts('sw-app.js?v=221');
