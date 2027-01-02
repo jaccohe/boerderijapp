@@ -26,6 +26,8 @@ Regel: wat alleen rekent of iets laat zien werkt zonder account, inloggen is all
 
 Goed moment in Teelt (`GM` en `gmL` in `app.js`) toont per gewas wanneer zaaien, oogsten en spuiten meestal goed uitkomt. De periodes komen van WUR, RVO, IRS en teelthandleidingen; gewassen zonder goede bron staan er bewust niet in. Het weer komt van MET Norway, met een plek op twee decimalen. Het is een tip: de app geeft geen advies over middelen of hoeveelheden.
 
+Groei van grasland in Teelt (`grSt` en `grSn` in `app.js`) gebruikt WDVI, net als Gras vergelijken, en zoekt naar plotselinge dalingen als teken van maaien of kort grazen. De beelden worden pas opgehaald als Grasland openstaat.
+
 Deellinks (`#k=`) bevatten alles zelf, er staat niets op een server. Percelen van RVO gaan mee als een punt, en wie de link opent haalt de grens op bij PDOK. Zelf getekend land gaat met zijn grens mee. De oude links (`#o=`) moeten blijven werken.
 
 ## Gras vergelijken
