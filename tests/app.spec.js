@@ -1583,3 +1583,46 @@ test('klaarmelding bij een kaart die intussen gewijzigd is: zelf aanvinken',asyn
   const q=await nieuw(browser);await q.goto(u);await q.reload();await q.locator('main [data-a="oaf"]').click();const l=/http\S+#m=\S+/.exec(new URL(await q.locator('#ml-a').getAttribute('href')).searchParams.get('text'))[0];
   await dl.locator('[data-a="oed"]').click();await p.evaluate(()=>{document.querySelectorAll('#of details').forEach(d=>d.open=true)});await p.locator('[data-kp="Zuid"]').check();await p.locator('#of button.p').click();await expect(dl).toContainText('2 stukken land');
   await p.goto(l);await p.reload();await expect(p.locator('main .err')).toContainText('gewijzigd nadat');await expect(p.locator('[data-a="mldt"]')).toHaveText(['Klaar','Klaar']);await p.locator('[data-a="mldt"]').first().click();await p.locator('[data-a="mlov"]').click();await expect(p.locator('main .it')).toContainText('1 van 2 klaar');expect([...p.fout,...q.fout]).toEqual([])});
+
+/* tankmelk: verzonnen uitslagen. De echte opbouw van een bestand van de zuivelfabriek is nog niet bekend */
+const dnl=n=>dagen(n).split('-').reverse().join('-'),tmIn=async p=>{await p.locator('#n [data-t="voer"]').click();await p.locator('[data-a="vsel"][data-v="tank"]').click();await p.locator('main [data-a="tmh"]').first().click()};
+const vee1={id:'inst',k:'inst',mod:{vee:1},u:1};
+test('tankmelk: lijst inlezen, kilo vet is geen vetgehalte, opnieuw inlezen geeft geen dubbele',async({browser})=>{
+  const p=await nieuw(browser,null,null,[vee1]),csv=u=>'Mijn leveringen\nDatum;Kg melk;Kg vet;Vet %;Eiwit %;Ureum;Celgetal;Kiemgetal;Boterzuur\n'+[-9,-6,-3].map((d,i)=>`${dnl(d)};5.0${i}0;222;4,4${i};3,60;${u+i};${i===1?'180;8;+-':';;'}`).join('\n');
+  const lees=async(f)=>{await tmIn(p);await p.setInputFiles('#hf',f);await expect(p.locator('#dlg h2')).toHaveText('3 leveringen gevonden')};
+  await lees({name:'l.csv',mimeType:'text/csv',buffer:Buffer.from(csv(20))});await p.locator('[data-a="tmneem"]').click();
+  const T=async()=>(await soort(p,'tm')).sort((a,b)=>a.d<b.d?-1:1);let t=await T();expect(t).toHaveLength(3);expect(t[0]).toMatchObject({id:'tm-'+dagen(-9),l:5000,v:4.4,e:3.6,ur:20});expect(t[1]).toMatchObject({cg:180,kg:8,bz:'+-'});expect(t[0].cg).toBeUndefined();
+  await lees({name:'l.csv',mimeType:'text/csv',buffer:Buffer.from(csv(21))});await expect(p.locator('#dlg')).toContainText('3 stonden er al');await p.locator('[data-a="tmneem"]').click();t=await T();expect(t).toHaveLength(3);expect(t[0].ur).toBe(21);
+  /* dezelfde lijst als pdf en als Excel */
+  const X=[60,130,200,260,320],pdf=pdfje([[...['Datum','Melk kg','Vet %','Eiwit %','Ureum'].map((k,i)=>[X[i],700,k]),...[-9,-6,-3].flatMap((d,i)=>[dnl(d),'5.000','4,50','3,55','2'+i].map((k,j)=>[X[j]+(j?4:0),680-i*15,k]))]]);
+  await lees({name:'l.pdf',mimeType:'application/pdf',buffer:pdf});await p.locator('[data-a="tmneem"]').click();t=await T();expect(t[2]).toMatchObject({v:4.5,e:3.55,ur:22,l:5000});
+  await p.addScriptTag({url:'/lib/xlsx.full.min.js'});const b=await p.evaluate(D=>{const w=XLSX.utils.book_new(),q=n=>Math.round((Date.parse(n)-Date.UTC(1899,11,30))/864e5);XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet([['Datum','Vetgehalte','Eiwitgehalte','Ureumgetal'],...D.map((d,i)=>[q(d),4.41,3.51,18+i])]),'Gehaltes');XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet([['Datum','Celgetal','Kiemgetal'],[q(D[0]),201,9]]),'Kwaliteit');return XLSX.write(w,{type:'base64',bookType:'xlsx'})},[-9,-6,-3].map(dagen));
+  await lees({name:'l.xlsx',mimeType:'application/octet-stream',buffer:Buffer.from(b,'base64')});await p.locator('[data-a="tmneem"]').click();t=await T();expect(t).toHaveLength(3);expect(t[0]).toMatchObject({v:4.41,e:3.51,ur:18,cg:201,kg:9,l:5000});expect(p.fout).toEqual([])});
+
+test('tankmelk: geplakte tekst uit een schermafbeelding, en zelf invullen',async({browser})=>{
+  const p=await nieuw(browser,null,null,[vee1]),plak=async t=>{await tmIn(p);await p.fill('#h-p',t);await p.locator('[data-a="hplak"]').click()},T=async()=>(await soort(p,'tm')).sort((a,b)=>a.d<b.d?-1:1);
+  const mnd=n=>{const[,m,d]=dagen(n).split('-');return+d+' '+['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'][m-1]};
+  await plak(`${mnd(-4)}\n5.120 kg\nVet\n4,45 %\nEiwit 3,61 %\nUreum (mg/100 g): 23\n${mnd(-1)}\n4.980 kg\nVet 4,39 % Eiwit 3,58 % Ureum 24\nBoterzuursporen ++`);await expect(p.locator('#dlg h2')).toHaveText('2 leveringen gevonden');await p.locator('[data-a="tmneem"]').click();
+  let t=await T();expect(t[0]).toMatchObject({d:dagen(-4),l:5120,v:4.45,e:3.61,ur:23});expect(t[1]).toMatchObject({d:dagen(-1),l:4980,v:4.39,e:3.58,ur:24,bz:'++'});
+  /* getal boven het woord, zonder datum: eerst nakijken */
+  await plak('4,50\nVet\n3,65\nEiwit\n19\nUreum');await expect(p.locator('#dlg h2')).toHaveText('Klopt deze uitslag?');await expect(p.locator('#t-v')).toHaveValue('4,5');await expect(p.locator('#t-e')).toHaveValue('3,65');await expect(p.locator('#t-ur')).toHaveValue('19');await p.fill('#t-v','45');await p.locator('#tmf button.p').click();await expect(p.locator('#dlg #fe')).toContainText('Vet klopt niet');await p.fill('#t-v','4,5');await p.locator('#tmf button.p').click();
+  t=await T();expect(t).toHaveLength(3);expect(t[2]).toMatchObject({d:dagen(0),v:4.5,ur:19});
+  await plak('Beste leverancier, tot ziens');await expect(p.locator('#dlg #fe')).toContainText('geen tankmelkuitslag');await p.locator('[data-a="dicht"]').first().click();
+  await p.locator('main summary',{hasText:'Alle leveringen'}).click();await p.locator('main [data-a="tmf"]').first().click();await p.locator('[data-a="tmweg"]').click();expect((await T()).filter(x=>!x.del)).toHaveLength(2);expect(p.fout).toEqual([])});
+
+test('tankmelk: bijsturen met de reden, het voer uit het rantsoen, en een seintje op Vandaag',async({browser})=>{
+  const tm=(n,x)=>({id:'tm-'+dagen(n),k:'tm',d:dagen(n),v:4.5,e:3.6,ur:20,u:1,...x}),serie=f=>Array.from({length:12},(_,i)=>tm(-1-3*i,f(i))),r2={...rant,r:rant.r.map(x=>({...x,oeb:x.t==='Sojaschroot'?190:x.t==='Maïskuil'?-45:5})),kg:[['Melkureum','20']]},droog={...rant,id:'rd',t:'Droge koeien',r:[{...rant.r[0],t:'Andere kuil',oeb:900}]},slecht={id:'ks',k:'kuil',t:'Kuil 1e snede',s:'g',op:'s',ds:40,ton:60,t0:60,d:dagen(0),use:false,n:null,kg:null,u:1,us:{v:{ds:[400,300,500],bz:[12.5,null,3]}}};
+  const p=await nieuw(browser,null,null,[vee1,r2,droog,slecht,...serie(i=>i<3?{ur:26,e:3.45,...(i===0?{bz:'++',cg:190,kg:7}:{})}:{})]);
+  await p.locator('#n [data-t="vandaag"]').click();const s=p.locator('#tmb');await expect(s).toContainText('Ureum is hoog: gemiddeld 26');await expect(s).toContainText('Boterzuur gevonden');await foto(p,'tm-vandaag');await s.locator('[data-a="naarv"]').click();
+  const a=p.locator('#tma');await expect(a).toContainText('Je streeft naar 18 tot 22');await expect(a).toContainText('te weinig energie');await expect(a).toContainText('Rantsoen Melkkoeien is berekend op ureum 20');await expect(a).toContainText('Het meeste eiwitoverschot komt uit Sojaschroot');await expect(a).not.toContainText('Andere kuil');await expect(a).toContainText('is Kuil 1e snede niet goed geconserveerd');await expect(a).not.toContainText('Eiwit daalt: van');await expect(a).not.toContainText('Vet daalt');
+  await expect(p.locator('main .gf')).toHaveCount(2);expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  /* eigen streefwaarde */
+  await p.locator('main summary',{hasText:'Hoe rekent'}).click();await p.fill('#tu-a','20');await p.fill('#tu-b','27');await p.locator('#tmu button').click();await expect(a).not.toContainText('Ureum is hoog');await expect(a).toContainText('Ureum verandert snel');await expect(a).toContainText('Eiwit daalt');
+  await p.locator('#n [data-t="vandaag"]').click();await s.locator('[data-a="tmz"]').click();await expect(s).toHaveCount(0);expect(p.fout).toEqual([]);
+  /* vet onder eiwit, en een rustige tank */
+  const q=await nieuw(browser,null,null,[vee1,...serie(i=>i<3?{v:3.4}:{})]);await q.locator('#n [data-t="voer"]').click();await q.locator('[data-a="vsel"][data-v="tank"]').click();await expect(q.locator('#tma')).toContainText('pensverzuring');
+  const z=await nieuw(browser,null,null,[vee1,...serie(i=>({ur:20+i%2}))]);await z.locator('#n [data-t="vandaag"]').click();await expect(z.locator('#tmb')).toHaveCount(0);await z.locator('#n [data-t="voer"]').click();await z.locator('[data-a="vsel"][data-v="tank"]').click();await expect(z.locator('#tma')).toContainText('Er valt niets op')});
+
+test('tankmelk: voorbeeldboerderij toont de grafieken',async({browser})=>{
+  const p=await nieuw(browser);await p.locator('[data-a="demo1"]').click();await p.locator('#n [data-t="voer"]').click();await p.locator('[data-a="vsel"][data-v="tank"]').click();await expect(p.locator('main .gf')).toHaveCount(3);await p.locator('main .gf').first().locator('.gft').last().click();await expect(p.locator('main .gf').first().locator('.gfr')).toContainText('ureum');
+  expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);if(process.env.PLAAT)await p.screenshot({path:process.env.PLAAT+'/tm-tank.png',fullPage:true});await foto(p,'tm-boven');await p.locator('main .gf').nth(1).scrollIntoViewIfNeeded();await foto(p,'tm-grafiek');expect(p.fout).toEqual([])});
