@@ -14,6 +14,7 @@
     {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
     {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ],
+  "related_applications": [{"platform": "webapp", "url": "https://boerderijapp.nl/manifest.webmanifest"}],
   "shortcuts": [
     {"name": "Land", "url": "./#land"},
     {"name": "Rekenen", "url": "./#rekenen"}
