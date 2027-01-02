@@ -213,6 +213,19 @@ test('percelen toevoegen zonder account: pas bij bewaren inloggen, en daarna sta
   const l=()=>Object.values(online(Object.values(G.F)[0])).filter(x=>x.k==='perc').map(x=>x.t).sort();await expect.poll(l).toEqual(['Achter huis','Kerkweg 2']);expect(await p.evaluate(k=>sessionStorage.getItem(k+'mp'),KEY)).toBeNull();
   expect(p.fout).toEqual([])});
 
+test('percelen wijzigen en verwijderen: direct bij het perceel, en meerdere tegelijk in een lijst',async({browser})=>{
+  const p=await kaart(browser,[{id:'l1',k:'land',t:'Noord',u:5},vlak('a',0,208,100,200,{ld:'l1'}),vlak('b',100,208,100,200,{ld:'l1'}),vlak('Zuid',0,0,100,200),vlak('Wei',150,0,100,200),vlak('Ver',300,0,100,200),{id:'sch',k:'groep',t:'Schapen',n:9,w:'Wei',wt:'Wei',d:'2026-12-30',log:[],u:5}]),over=async()=>(await lokaal(p)).filter(x=>x.k==='perc'&&!x.del).map(x=>x.t).sort().join(),h=p.locator('#dlg');
+  /* een perceel: aantikken, Wijzigen, Verwijderen */
+  await tikOp(p,'Zuid');await foto(p,'pw1');await p.locator('#pn').getByText('Wijzigen').click();await expect(p.locator('#f-t')).toHaveValue('Zuid');await h.getByText('Verwijderen').click();expect(await over()).toBe('Ver,Wei,a,b');await p.locator('[data-a="undo"]').click();expect(await over()).toBe('Ver,Wei,Zuid,a,b');
+  /* waar dieren lopen kan niet weg */
+  await tikOp(p,'Wei');await p.locator('#pn').getByText('Wijzigen').click();await h.getByText('Verwijderen').click();await expect(p.locator('#fe')).toContainText('lopen nog dieren');await h.getByText('Annuleren').click();
+  /* samengevoegd land gaat in zijn geheel weg */
+  await tikOp(p,'Noord');await p.locator('#pn').getByText('Wijzigen').click();await foto(p,'pw2');await h.locator('[data-a="ldweg"]').click();expect(await over()).toBe('Ver,Wei,Zuid');expect(await land(p)).toEqual([]);await p.locator('[data-a="undo"]').click();expect((await land(p)).length).toBe(1);
+  /* de lijst */
+  await p.locator('.mt [data-a="menu"][data-m="m"]').click();await p.locator('.mn [data-a="lijst"]').click();await foto(p,'pw3');await h.locator('[data-a="nm"]').click();const weg=n=>h.locator('.mpr',{has:p.locator(`[data-nm="${n}"]`)}).locator('button');
+  await weg('l1').click();await weg('Ver').click();await weg('Zuid').click();await expect(h.locator('[data-a="nmok"]')).toHaveText('Opslaan en 3 verwijderen');await weg('Zuid').click();await expect(weg('Zuid')).toHaveText('Verwijderen');await weg('Wei').click();await expect(h.getByText('lopen nog dieren')).toBeVisible();await expect(weg('Wei')).toHaveText('Verwijderen');
+  await h.locator('[data-nm="Zuid"]').fill('Achter');await foto(p,'pw4');await h.locator('[data-a="nmok"]').click();await expect(p.locator('#toast')).toContainText('2 verwijderd, 1 naam gewijzigd');expect(await over()).toBe('Achter,Wei');await p.locator('[data-a="undo"]').click();expect(await over()).toBe('Ver,Wei,Zuid,a,b');expect(p.fout).toEqual([])});
+
 test('vroeger loonwerk: uit beeld, maar bewaard, ook in een reservekopie',async({browser})=>{
   const lw={id:'lw-1',k:'lw',van:'Jansen',s:'Maaien',d:'2026-12-30',eh:'m³',ha:4,u:2},p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1,loon:1},u:1},lw]);
   await expect(p.locator('#n button')).toHaveText(['Vandaag','Vee','Land','Voer','Rekenen']);await expect(p.locator('main')).not.toContainText('Jansen');await p.evaluate(()=>{location.hash='werk'});await expect(p.locator('#n [data-t="vandaag"]')).toHaveAttribute('aria-current','page');
@@ -651,7 +664,7 @@ test('kuilen uit een lijst: geen dieren invullen, het rantsoen vult ze aan',asyn
   const K=Object.fromEntries((await soort(p,'kuil')).map(x=>[x.t,[x.n,x.kg]]));expect(K).toEqual({'Kuil 1e snede':[100,8],Luzerne:[null,null]});expect(p.fout).toEqual([])});
 test('werk noteren is weg, gedaan werk blijft te zien en komt van de werkkaart',async({browser})=>{
   const p=await kaart(browser,[vlak('Noord',0,0,200,200),{id:'w1',k:'werk',pid:'Noord',s:'Mest uitrijden',d:'2026-05-01',hv:25,eh:'m³',u:5},{id:'o1',k:'opdr',s:'Maaien',eh:'',d:'2026-06-01',pp:[['Noord',null]],u:5}]);
-  await tikOp(p,'Noord');await expect(p.locator('#pn .row button')).toHaveText(['×','Meer info']);await p.evaluate(()=>{const b=document.createElement('button');b.dataset.a='open';b.dataset.id='o1';document.querySelector('main').append(b);b.click();b.remove()});await p.locator('[data-a="ook"]').click();
+  await tikOp(p,'Noord');await expect(p.locator('#pn .row button')).toHaveText(['×','Meer info','Wijzigen']);await p.evaluate(()=>{const b=document.createElement('button');b.dataset.a='open';b.dataset.id='o1';document.querySelector('main').append(b);b.click();b.remove()});await p.locator('[data-a="ook"]').click();
   await tikOp(p,'Noord');await p.locator('#pn [data-a="pmeer"]').click();await expect(p.locator('#dlg .log li')).toHaveCount(2);await expect(p.locator('#dlg .log')).toContainText('loonwerker');await expect(p.locator('#dlg .log button')).toHaveCount(0);await foto(p,'mi-werk');expect(p.fout).toEqual([])});
 test('vee: de pdf van het register openen in de app, ook met veel bladzijden',async({browser})=>{
   const vp=Array.from({length:150},(_,i)=>({id:'v'+i,k:'vp',d:'2026-12-'+String(1+i%28).padStart(2,'0'),w:'p1',wt:'Lange stuk',ub:'',dr:Array.from({length:12},(_,j)=>['koe-12',String(100+j),'NL 12345678'+j%10,'Stal 2','','']),u:1+i}));
