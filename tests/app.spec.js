@@ -176,6 +176,43 @@ test('aangetikte percelen gaan na het inloggen mee, zonder dubbele',async({brows
   await p.evaluate(k=>localStorage.setItem(k+'k','[52.1018,5.5015,16]'),KEY);const klaar=p.waitForResponse(/gewaspercelen/);await p.goto('/?x#land');await klaar;await p.waitForTimeout(500);
   await kies();await p.locator('[data-a="gbew"]').click();await expect(p.locator('#toast')).toContainText('had je al');expect((await lokaal(p)).filter(x=>x.k==='perc'&&!x.del).length).toBe(2);expect(p.fout).toEqual([])});
 
+/* percelen toevoegen: aantikken, samenvoegen, namen, en alles in een keer bewaren */
+const blok=[vlak('a',0,0,200,200),vlak('b',0,202,200,200),vlak('c',300,0,150,200),vlak('d',300,260,150,200)],straat=(c,f=()=>'Kerkweg')=>c.route('https://api.pdok.nl/bzk/**',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{response:{docs:[{straatnaam:'N307',afstand:5},{straatnaam:f(new URL(r.request().url()).searchParams),afstand:90}]}}}));
+const toe=async p=>{await p.locator('.mt [data-a="menu"][data-m="m"]').click();await p.locator('.mn [data-a="multi"]').click()};
+test('percelen toevoegen: alles aantikken, voorstel samenvoegen, namen aanpassen en in een keer bewaren',async({browser})=>{
+  const c=await browser.newContext({serviceWorkers:'block'});await c.route('**/percelen/index.json',r=>r.fulfill({status:404}));await binnen(c,[{id:'inst',k:'inst',mod:{akker:1},u:1}]);await rvo(c,blok);await straat(c);await c.addInitScript(k=>{if(!localStorage.getItem(k+'k'))localStorage.setItem(k+'k','[52.1021,5.5033,16]')},KEY);
+  const p=await c.newPage();p.fout=fouten(p);const klaar=p.waitForResponse(/gewaspercelen/);await p.goto('/#land');await klaar;await p.waitForTimeout(500);const h=p.locator('#pn h2'),perc=async()=>(await lokaal(p)).filter(x=>x.k==='perc'&&!x.del);
+  await toe(p);await expect(h).toHaveText('Percelen toevoegen');await expect(p.locator('.mt [data-a="teken"]')).toHaveCount(0);
+  for(const[x,y]of[[100,100],[100,300],[375,100],[375,360]])await tikM(p,x,y);await expect(h).toHaveText('4 percelen, 14 ha');await expect(p.locator('#dlg')).toBeHidden();await expect(p.locator('#toast')).toBeHidden();await foto(p,'pt1');
+  await tikM(p,375,360);await expect(h).toHaveText('3 percelen, 11 ha');await tikM(p,375,360);expect(await perc()).toEqual([]);
+  await p.reload();await expect(h).toHaveText('4 percelen, 14 ha');await p.waitForTimeout(600);
+  await p.locator('[data-a="mpv"]').click();await expect(h).toHaveText('2 percelen, 8 ha');await expect(p.locator('#pn')).toContainText('Grasland, vast aan elkaar');await p.waitForTimeout(400);await foto(p,'pt2');
+  /* zelf een stuk erbij en er weer af */
+  await tikM(p,375,100);await expect(h).toHaveText('3 percelen, 11 ha');await tikM(p,375,100);await expect(h).toHaveText('2 percelen, 8 ha');await p.locator('[data-a="mpja"]').click();
+  const v=p.locator('#dlg .mpr input');await expect(v).toHaveCount(3);expect(await v.evaluateAll(a=>a.map(e=>e.value))).toEqual(['Kerkweg 1','Kerkweg 2','Kerkweg 3']);await expect(p.locator('[data-a="mplos"]')).toHaveText('2 samengevoegd, losmaken');
+  await v.nth(0).click();await p.keyboard.type('Huiskavel');await p.keyboard.press('Enter');await expect(v.nth(1)).toBeFocused();await foto(p,'pt3');
+  /* terug naar de kaart verliest niets, en zelf samenvoegen kan vanaf de lijst */
+  await p.locator('#dlg [data-a="dicht"]').click();await expect(h).toHaveText('4 percelen, 14 ha');await p.locator('[data-a="mpv"]').click();await expect(v).toHaveCount(3);expect(await v.evaluateAll(a=>a.map(e=>e.value))).toContain('Huiskavel');
+  await p.locator('[data-a="mphand"]').click();await tikM(p,375,100);await tikM(p,375,360);await p.locator('[data-a="mpja"]').click();await expect(v).toHaveCount(2);expect(await perc()).toEqual([]);
+  await p.locator('[data-a="mpok"]').click();await expect(p.locator('#toast')).toContainText('4 percelen bewaard');await expect(p.locator('#pn')).toBeHidden();expect((await land(p)).map(x=>x[0]).sort()).toEqual(['Huiskavel','Kerkweg 2']);expect((await perc()).map(x=>x.t).sort()).toEqual(['Huiskavel A','Huiskavel B','Kerkweg 2A','Kerkweg 2B']);expect((await perc()).some(x=>'wg'in x||'nm'in x)).toBe(false);await p.waitForTimeout(400);await foto(p,'pt4');
+  /* namen later in een lijst wijzigen; ongedaan maken draait alles terug */
+  await p.locator('.mt [data-a="menu"][data-m="m"]').click();await p.locator('.mn [data-a="lijst"]').click();await p.locator('#dlg [data-a="nm"]').click();await p.locator('#dlg .mpr input').nth(1).fill('Achterste');await p.locator('[data-a="nmok"]').click();expect((await land(p)).map(x=>x[0]).sort()).toEqual(['Achterste','Huiskavel']);expect(p.fout).toEqual([])});
+
+test('percelen toevoegen: stoppen bewaart niets en is terug te draaien, eigen land doet mee in een voorstel',async({browser})=>{
+  const c=await browser.newContext({serviceWorkers:'block'});await c.route('**/percelen/index.json',r=>r.fulfill({status:404}));await binnen(c,[{id:'inst',k:'inst',mod:{akker:1},u:1},{...blok[0],id:'oud',t:'Voorste kamp',gew:'Grasland',src:1}]);await rvo(c,blok);await c.route('https://api.pdok.nl/bzk/**',r=>r.abort());
+  const p=await c.newPage();p.fout=fouten(p);const klaar=p.waitForResponse(/gewaspercelen/);await p.goto('/#land');await klaar;await p.waitForTimeout(600);const h=p.locator('#pn h2');
+  await toe(p);await tikM(p,100,300);await expect(h).toHaveText('1 perceel, 4 ha');await tikM(p,100,100);await expect(p.locator('#toast')).toContainText('heb je al');await expect(h).toHaveText('1 perceel, 4 ha');
+  await p.locator('#pn [data-a="mpx"]').click();await expect(p.locator('#pn')).toBeHidden();await p.locator('#toast [data-a="mpt"]').click();await expect(h).toHaveText('1 perceel, 4 ha');
+  await p.locator('[data-a="mpv"]').click();await expect(h).toHaveText('2 percelen, 8 ha');await p.locator('[data-a="mpnee"]').click();await expect(p.locator('#dlg .mpr input')).toHaveValue('Perceel 1');await p.locator('#dlg [data-a="mpok"]').click();expect(await land(p)).toEqual([]);
+  await p.locator('[data-a="undo"]').click();await toe(p);await tikM(p,100,300);await p.locator('[data-a="mpv"]').click();await p.locator('[data-a="mpja"]').click();await expect(p.locator('#dlg .mpr input')).toHaveValue('Voorste kamp');await p.locator('#dlg [data-a="mpok"]').click();
+  expect((await land(p)).map(x=>x[0])).toEqual(['Voorste kamp']);expect((await lokaal(p)).find(x=>x.id==='oud').t).toBe('Voorste kamp');expect(p.fout).toEqual([])});
+
+test('percelen toevoegen zonder account: pas bij bewaren inloggen, en daarna staat alles er',async({browser})=>{
+  const G=maak(),p=await bezoek(browser,buren,G);await straat(p.context());await toe(p);await tikM(p,100,100);await tikM(p,100,300);await p.locator('[data-a="mpv"]').click();await p.locator('#dlg .mpr input').first().fill('Achter huis');
+  await expect(p.locator('[data-a="mpok"]')).toHaveText('Inloggen en bewaren');await p.locator('[data-a="mpok"]').click();await p.fill('#on-n','Hoeve');await p.locator('#onf button.p').click();await expect(p.locator('#dlg')).toBeHidden();
+  const l=()=>Object.values(online(Object.values(G.F)[0])).filter(x=>x.k==='perc').map(x=>x.t).sort();await expect.poll(l).toEqual(['Achter huis','Kerkweg 2']);expect(await p.evaluate(k=>sessionStorage.getItem(k+'mp'),KEY)).toBeNull();
+  expect(p.fout).toEqual([])});
+
 test('vroeger loonwerk: uit beeld, maar bewaard, ook in een reservekopie',async({browser})=>{
   const lw={id:'lw-1',k:'lw',van:'Jansen',s:'Maaien',d:'2026-12-30',eh:'m³',ha:4,u:2},p=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1,loon:1},u:1},lw]);
   await expect(p.locator('#n button')).toHaveText(['Vandaag','Vee','Land','Voer','Rekenen']);await expect(p.locator('main')).not.toContainText('Jansen');await p.evaluate(()=>{location.hash='werk'});await expect(p.locator('#n [data-t="vandaag"]')).toHaveAttribute('aria-current','page');
@@ -356,7 +393,7 @@ test('wisselen tussen jaren: voorlopig of definitief, oude jaren alleen om te ki
   const kies=async j=>{await k.click();await p.locator(`.jl [data-j="${j}"]`).click();await p.waitForTimeout(700)};await k.click();await expect(p.locator('.jl button')).toHaveCount(19);await expect(p.locator('.jl button').nth(1)).toHaveText('2026definitief');await k.click();await expect(p.locator('.jl')).toHaveCount(0);
   await kies(2026);await expect(k).toHaveText('2026 definitief');await tikM(p,100,100);await expect(pn).toContainText('4 ha');await expect(pn).toContainText('Grasland, definitieve opgave 2026');await expect(pn.locator('[data-a="mijn"]')).toHaveCount(0);
   await kies(2015);await expect(pn).toBeHidden();await tikM(p,100,100);await expect(pn).toContainText('Tarwe 2015, definitieve opgave 2015');await expect(pn.locator('h2')).toHaveText(/^(299|300|301)(,\d+)? ha$/);await foto(p,'j1');
-  await kies(2027);await expect(k).toHaveText('2027 voorlopig');await tikM(p,100,100);await expect(pn).toContainText('Snijmaïs, voorlopige opgave 2027');await pn.locator('[data-a="mijn"]').click();await p.locator('#dlg [data-a="dicht"]').first().click();
+  await kies(2027);await expect(k).toHaveText('2027 voorlopig');await tikM(p,100,100);await expect(pn).toContainText('Snijmaïs, voorlopige opgave 2027');await pn.locator('[data-a="mijn"]').click();await pn.locator('[data-a="mpv"]').click();await p.locator('[data-a="mpok"]').click();
   /* een eigen perceel staat ook op de oude kaart, en samenvoegen zet het nieuwste jaar terug */
   await kies(2015);await expect(p.locator('.leaflet-tooltip')).toHaveCount(1);expect((await lokaal(p)).filter(x=>x.k==='perc').map(x=>x.gj)).toEqual([2027]);
   await p.locator('.mt [data-a="menu"][data-m="m"]').click();await p.locator('.mn [data-a="sv"]').click();await expect(k).toHaveCount(0);await pn.locator('[data-a="sv"]').click();await expect(k).toHaveText('2027 voorlopig');expect(p.fout).toEqual([])});
