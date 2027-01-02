@@ -17,10 +17,18 @@ async function tegel(e){
   return r}
 /* welk jaar er in percelen/ staat: van internet als het kan, anders de laatste keer */
 async function vers(e){const c=await caches.open(KAART);try{const r=await fetch(e.request.url,{cache:'no-cache'});if(r.ok)await c.put(e.request.url,r.clone());return r}catch(x){return await c.match(e.request.url)||Response.error()}}
+/* gedeeld vanuit een andere app (share_target in het manifest): klaarzetten op het toestel en de app openen, die leest het in (deelIn in app.js) */
+async function deel(r){try{const d=await r.formData(),f=d.get('bestand'),t=['title','text','url'].map(k=>d.get(k)).filter(Boolean).join('\n'),b=f&&f.size?f:t?new Blob([t],{type:'text/plain'}):null;
+  if(b)await(await caches.open('gedeeld')).put('/gedeeld',new Response(b,{headers:{'content-type':b.type||'application/octet-stream','x-naam':encodeURIComponent(b.name||'gedeeld.txt'),'x-tijd':String(Date.now())}}))}catch(x){}
+  return Response.redirect('./?gedeeld=1',303)}
+/* lezen van schermafbeeldingen is 6 MB: pas ophalen als iemand het gebruikt, daarna bewaren. Komt er een nieuwe versie in lib/lezen, geef de opslag dan een ander nummer */
+async function lezen(e){const c=await caches.open('lezen-1'),oud=await c.match(e.request.url);if(oud)return oud;const r=await fetch(e.request);if(r.ok)await c.put(e.request.url,r.clone()).catch(()=>{});return r}
 self.addEventListener('fetch',e=>{
-  if(e.request.method!=='GET')return;const u=new URL(e.request.url);
+  const u=new URL(e.request.url);if(e.request.method==='POST'&&u.origin===location.origin&&u.pathname.endsWith('/deel'))return e.respondWith(deel(e.request));
+  if(e.request.method!=='GET')return;
   if(u.hostname==='service.pdok.nl'&&(u.pathname.includes('/wmts/')||u.pathname.includes('/bro-bodemkaart/')&&/request=GetMap/.test(u.search)))return e.respondWith(tegel(e));
   if(u.origin!==location.origin)return;
+  if(u.pathname.includes('/lib/lezen/'))return e.respondWith(lezen(e));
   if(u.pathname.includes('/percelen/'))return e.respondWith(u.pathname.endsWith('.bin')?tegel(e):vers(e));
   /* kiezer, privacy en voorwaarden zijn gewone pagina's die internet nodig hebben */
   if(e.request.mode==='navigate'&&/\.html$/.test(u.pathname)&&!u.pathname.endsWith('/index.html'))return;

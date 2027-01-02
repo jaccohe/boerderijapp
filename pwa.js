@@ -23,6 +23,8 @@ addEventListener('appinstalled',()=>{vraag=null;klaar=true;teken()});
 /* Android: meldt de browser niets, dan staat de app er al op of moet het via het menu van de browser */
 if(android&&!los())setTimeout(async()=>{if(vraag||gehad)return;let er=[];try{er=await navigator.getInstalledRelatedApps?.()||[]}catch(e){}if(er.length)klaar=true;else stil=true;teken()},3000);
 window.pwa={
+  /* delen vanuit een andere app kan alleen op Android, als de app is geïnstalleerd */
+  deel:android&&los(),
   knop:()=>{const u=uitleg();return`<div class="pwa" ${u?'':'hidden'}>${u}</div>`},
   /* p: waar de uitleg later te vinden is; leeg betekent geen balk, zoals op de kaart */
   balk:p=>{plek=p;teken()},
