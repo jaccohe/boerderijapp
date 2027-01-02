@@ -7,12 +7,13 @@ Webapp voor veehouderij en akkerbouw op https://boerderijapp.nl. Gewone HTML en 
 | Bestand | Wat het doet |
 | --- | --- |
 | `index.html`, `app.js`, `style.css` | de app |
+| `monster.js` | de pagina Monstername, opgeroepen door `app.js` |
 | `config.js` | adres van de inlogserver en de openbare Google-sleutels |
 | `pwa.js`, `sw-app.js`, `sw.js`, `manifest.webmanifest`, `icons/` | installeren, werken zonder internet, bijwerken |
 | `kiezer.html`, `kiezer.js` | bestandskiezer van Google voor een gedeeld bedrijf |
 | `inlogserver/` | PHP-bestand dat gebruikers ingelogd houdt, voor `login.boerderijapp.nl` |
 | `percelen/`, `gereedschap/percelen.py` | de voorlopige gewaspercelen van het nieuwste jaar, en het script dat ze maakt |
-| `lib/`, `fonts/` | Leaflet 1.9.4, SheetJS 0.18.5, pdf.js 3.11.174, PMTiles 4.5.0, lettertype Signika |
+| `lib/`, `fonts/` | Leaflet 1.9.4, SheetJS 0.18.5, pdf.js 3.11.174, PMTiles 4.5.0, ZXing 0.21.3 (barcodes, Apache 2.0), lettertype Signika |
 
 ## Met en zonder account
 
@@ -50,7 +51,19 @@ Elke meting van de grashoogte is een eigen regel van soort `gm`: perceel (`pid`)
 
 Weide-uren staan op de groep in `wu` en worden uitgerekend, niet per dag bewaard: `p` zijn afgesloten weideperiodes, `u` de gewone uren per dag met de datum vanaf wanneer, `a` afwijkende dagen. `b` is de dag sinds wanneer ze binnen blijven terwijl de groep op het land staat. `put` sluit een periode als een groep naar binnen gaat (`wuNa`).
 
-Het blad `Gegevens` is de opslag en staat verborgen. Daarnaast schrijft de app leesbare tabbladen (`bladL`, `bladO` en `bladen` in `app.js`): Overzicht, Dieren, Percelen, Voorraad, Rantsoen, Werkkaarten, Verplaatsingen en Grashoogte. Die leest de app nooit terug. Ze worden in hun geheel vervangen nadat een toestel iets heeft verstuurd, hoogstens eens per 30 seconden, en verder een keer per dag. De app herkent ze aan een vast `sheetId` (`BLT`); verander die nummers niet. Komt er een soort gegevens bij die iemand wil teruglezen, zet die dan ook in `bladL`.
+Het blad `Gegevens` is de opslag en staat verborgen. Daarnaast schrijft de app leesbare tabbladen (`bladL`, `bladO` en `bladen` in `app.js`): Overzicht, Dieren, Percelen, Voorraad, Rantsoen, Werkkaarten, Verplaatsingen, Grashoogte en Monstername. Die leest de app nooit terug. Ze worden in hun geheel vervangen nadat een toestel iets heeft verstuurd, hoogstens eens per 30 seconden, en verder een keer per dag. De app herkent ze aan een vast `sheetId` (`BLT`); verander die nummers niet. Komt er een soort gegevens bij die iemand wil teruglezen, zet die dan ook in `bladL`.
+
+## Monstername
+
+`monster.js` helpt bij de melkcontrole: welke koe waar staat, de kg en het potje. De ingang is de knop bij Vee (`mnK` in `app.js`), de pagina is `V.monster`. `app.js` geeft alles mee wat het bestand nodig heeft, zodat namen niet botsen. Klikken gaan via `data-a="mn"` met de actie in `data-m`.
+
+- Soort `mb` is een bezoek: dag `d`, stal `st`, indeling `mi`, monster per melking `s`, tijden `tm`, en per koe in `c` het potje `j`, barcode `b`, reden `n` en opmerking `t`. Soort `mg` is een groep: bezoek `b`, melking `m`, kant `s`, volgnummer `n`, en per stand koe `c`, kg `k`, tellerstanden voor het aftrappen `p` en klaar `d`. Een koe staat erin met haar id, of als `#nummer` als de app haar niet kent.
+- Elke tik staat meteen op het toestel in `boerderijhulp1mn`. Een groep gaat pas naar het bedrijf (`write`) als hij klaar is, of als je de pagina verlaat.
+- De indeling van de melkstal staat als `mi` bij de stal in `inst.st`, of in `inst.mi` als er geen stallen zijn. Niets daarvan is verplicht.
+- Uit de app komen: de koeien per stal (`mkN`), droge koeien, wachttijd voor melk, en wat een koe ongeveer geeft.
+- Kg gaan alleen naar de melk per koe (`mlk`) als iemand daarop tikt, omgerekend naar liters (1,03 kg per liter).
+- Alle invoer van koe en kg loopt door `invoer`. Komt er later een kastje aan de melkstal, dan kan dat daar binnenkomen.
+- Werk met één telefoon per melking: per id telt de nieuwste regel, en twee telefoons zouden dezelfde potnummers uitdelen.
 
 ## Percelen van RVO, elk jaar
 

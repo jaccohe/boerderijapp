@@ -2,7 +2,8 @@
 const APP='boerderijapp-'+VERSIE,KAART='boerderijapp-kaart',MAX=1500;
 const BESTANDEN=['./','app.js','config.js','pwa.js','style.css','manifest.webmanifest','icons/icon.svg','icons/icon-192.png','icons/icon-512.png',
   'fonts/signika-latin-400-normal.woff2','fonts/signika-latin-500-normal.woff2','fonts/signika-latin-600-normal.woff2','fonts/signika-latin-700-normal.woff2',
-  'lib/leaflet.js','lib/leaflet.css','lib/xlsx.full.min.js','lib/pdf.min.js','lib/pdf.worker.min.js','lib/pmtiles.js'];
+  'lib/leaflet.js','lib/leaflet.css','lib/xlsx.full.min.js','lib/pdf.min.js','lib/pdf.worker.min.js','lib/pmtiles.js',
+  'monster.js','lib/zxing.min.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(APP).then(c=>c.addAll(BESTANDEN.map(u=>new Request(u,{cache:'reload'}))))));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('boerderijapp-')&&k!==APP&&k!==KAART)await caches.delete(k);await self.clients.claim()})()));
 self.addEventListener('message',e=>{if(e.data==='nu')self.skipWaiting()});
