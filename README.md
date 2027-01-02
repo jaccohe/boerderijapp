@@ -12,7 +12,7 @@ Webapp voor veehouderij en akkerbouw op https://boerderijapp.nl. Gewone HTML en 
 | `kiezer.html`, `kiezer.js` | bestandskiezer van Google voor een gedeeld bedrijf |
 | `inlogserver/` | PHP-bestand dat gebruikers ingelogd houdt, voor `login.boerderijapp.nl` |
 | `percelen/`, `gereedschap/percelen.py` | de voorlopige gewaspercelen van het nieuwste jaar, en het script dat ze maakt |
-| `lib/`, `fonts/` | Leaflet 1.9.4, SheetJS 0.18.5, pdf.js 3.11.174, PMTiles 4.5.0, lettertype Signika |
+| `lib/`, `fonts/` | Leaflet 1.9.4, SheetJS 0.18.5, pdf.js 3.11.174, PMTiles 4.5.0, Tesseract.js 7.0.0 met Nederlandse taalgegevens (Apache 2.0, in `lib/lezen`), lettertype Signika |
 
 ## Met en zonder account
 
@@ -33,6 +33,10 @@ Warmte en vocht in Teelt (`WVG`, `WVB` en `wvSt` in `app.js`) rekenen met dagwaa
 Grafieken (`gf` en `gfS` in `app.js`) zijn losse SVG's. Kleuren zijn `--k1` tot en met `--k8` in `style.css`, in die volgorde nagerekend op kleurenblindheid in licht en donker. Alles met `data-tip` toont bij aantikken zijn waarde onder de grafiek. Grafieken gebruiken alleen wat er al is en blijven weg bij te weinig gegevens.
 
 Tankmelk bij Voer (`tankV`, `tmAdv` en `TMV` in `app.js`) leest de uitslag per levering uit pdf, Excel, CSV of geplakte tekst. Elke levering is een regel van soort `tm` met een vast id (`tm-` en de datum), zodat opnieuw inlezen of later een koppeling, bijvoorbeeld via JoinData, dezelfde regel aanvult. De bronnen van de streefwaarden staan in het commentaar bij `tmU`. De app geeft alleen een richting en past het rantsoen nooit zelf aan.
+
+Een schermafbeelding (`fotoL`, `tmBl` en `tmFoto` in `app.js`) leest de app op het toestel zelf met Tesseract (`lib/lezen/`, 6 MB, alleen opgehaald als iemand het gebruikt). De afbeelding gaat nergens heen. Gemaakt voor de twee schermen Laatste leverantie en Alle leveranties van de MelkApp. De app leest twee of drie keer en markeert wat verschilt; de boer kijkt altijd eerst na.
+
+Delen vanuit een andere app (`share_target` in het manifest) werkt alleen in de geïnstalleerde app op Android. `sw-app.js` zet het bestand klaar op het toestel, `deelIn` leest het in en herkent zelf of het een rantsoen, kuiluitslag, MPR, stallijst of tankmelk is.
 
 Deellinks (`#k=`) bevatten alles zelf, er staat niets op een server. Percelen van RVO gaan mee als een punt, en wie de link opent haalt de grens op bij PDOK. Zelf getekend land gaat met zijn grens mee. De oude links (`#o=`) moeten blijven werken.
 
