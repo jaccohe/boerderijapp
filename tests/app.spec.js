@@ -9,7 +9,7 @@ const online=f=>{const m={};for(const r of f.rij.slice(1)){const v=JSON.parse(r.
 const binnen=async(c,l)=>{const G=maak(),id='bestand-vast-0000000000';G.F[id]={id,name:'Boerderijapp – Test',ap:'1',blad:'Gegevens',rij:[['id'],...l.map(x=>[x.id,x.k,x.u,JSON.stringify(x)])],rol:{t:'owner'},open:new Set(['t'])};await G.zet(c,'t');
   await c.addInitScript(([k,id])=>{if(!sessionStorage.in_){sessionStorage.in_=1;localStorage.setItem(k+'ses','"sessie-t"');localStorage.setItem(k+'s',JSON.stringify({id,naam:'Test',rij:2,dag:'',lees:false,uit:{}}))}},[KEY,id]);await zaai(c,l);return G};
 /* G is een nagebootst Google; zonder G en met gegevens is iemand al ingelogd, zonder allebei is het een bezoeker */
-const nieuw=async(b,G,wie,l)=>{const c=await b.newContext({serviceWorkers:'block'});await c.route('**/percelen/index.json',r=>r.fulfill({status:404}));if(G){await G.zet(c,wie);if(l)await zaai(c,l)}else if(l)await binnen(c,l);const p=await c.newPage();p.fout=fouten(p);await p.goto('/');return p};
+const nieuw=async(b,G,wie,l)=>{const c=await b.newContext({serviceWorkers:'block'});/* zonder bekende bodem rekent Weiden met de gemiddelde groei */await c.route('**/bro-bodemkaart/**',r=>r.abort());await c.route('**/percelen/index.json',r=>r.fulfill({status:404}));if(G){await G.zet(c,wie);if(l)await zaai(c,l)}else if(l)await binnen(c,l);const p=await c.newPage();p.fout=fouten(p);await p.goto('/');return p};
 const zetKoe=(p,nr)=>(async()=>{await p.locator('#n [data-t="vee"]').click();await p.locator('main [data-a="new"][data-k="koe"]').click();await p.fill('#f-nr',String(nr));await p.locator('#ff button.p').click()})();
 const inst=p=>p.locator('#n [data-t="vandaag"]').click().then(()=>p.locator('[data-a="inst"]').click());
 
@@ -1194,12 +1194,23 @@ test('grondkaart in plaats van de luchtfoto, met uitleg van de kleuren',async({b
   let n=0;await c.route('https://service.pdok.nl/**',r=>r.abort());await c.route('https://service.pdok.nl/bzk/bro-bodemkaart/**',r=>{n++;return r.fulfill({contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:png})});
   const menu=()=>p.locator('.mt [data-a="menu"][data-m="m"]').click(),knop=a=>p.locator(`.mn [data-a="${a}"]`);
   await menu();await expect(knop('foto')).toContainText('aan');await expect(knop('grond')).toContainText('uit');expect(n).toBe(0);await knop('grond').click();
-  await expect(p.locator('.gu li')).toHaveCount(12);await expect(p.locator('.gu')).toContainText('Zware klei krijgt weinig vocht');
+  /* de legenda blijft staan, noemt alleen wat in beeld is, de beste grond eerst, en geeft uitleg na een tik */
+  await expect(p.locator('#gl button')).toHaveText(['Zware klei','Zand']);await expect(p.locator('#gl p')).toHaveCount(0);await p.locator('#gl button').first().click();await expect(p.locator('#gl p')).toHaveText('Zware klei: krijgt weinig vocht van onderop.');await p.locator('#gl button').first().click();await expect(p.locator('#gl p')).toHaveCount(0);
   await expect(p.locator('#map canvas.leaflet-tile-loaded').first()).toBeAttached();expect(await p.evaluate(()=>{const x=document.querySelector('#map canvas.leaflet-tile-loaded').getContext('2d');return[50,100,150,230].map(i=>[...x.getImageData(i,9,1,1).data])})).toEqual([[245,214,95,255],[245,214,95,255],[31,122,82,255],[0,0,0,0]]);
-  await p.locator('.gu [data-a="menu"]').click();await expect(p.locator('.gu')).toHaveCount(0);await menu();await expect(knop('foto')).toContainText('uit');await expect(knop('grond')).toContainText('aan');await p.locator('.mn [data-m="g"]').click();await expect(p.locator('.gu')).toBeVisible();
+  await menu();await expect(p.locator('#gl')).toHaveCount(0);await expect(knop('foto')).toContainText('uit');await expect(knop('grond')).toContainText('aan');await menu();await expect(p.locator('#gl')).toBeVisible();
   /* de keuze blijft staan, en de luchtfoto aanzetten haalt de grondkaart weg */
   await p.reload();await expect(p.locator('#map canvas.leaflet-tile-loaded').first()).toBeAttached();await menu();await knop('foto').click();await expect(p.locator('#map canvas.leaflet-tile')).toHaveCount(0);await menu();await expect(knop('foto')).toContainText('aan');await expect(knop('grond')).toContainText('uit');expect(f).toEqual([])});
 
 test('aangetikt perceel: de grondsoort en wat die met de opbrengst doet',async({browser})=>{
   const q=await nieuw(browser,null,null,[{id:'inst',k:'inst',mod:{vee:1},u:1},{id:'p1',k:'perc',t:'Es',ha:2,g:{type:'MultiPolygon',coordinates:[[[[5.62,52.13],[5.624,52.13],[5.624,52.132],[5.62,52.132],[5.62,52.13]]]]},info:{bodem:['Veldpodzolgronden; lemig fijn zand','Beekeerdgronden; lemig fijn zand','Laarpodzolgronden; lemig fijn zand']},u:1}]);
   await q.locator('#n [data-t="land"]').click();await expect(q.locator('.leaflet-container')).toBeVisible();await q.evaluate(()=>pick('p1'));await expect(q.locator('#pn')).toContainText('Lemig zand, houdt meer vocht vast dan gewoon zand. Deels laag zand');});
+
+test('weiden rekent met de grondsoort van het perceel, en haalt die zelf op als hij ontbreekt',async({browser})=>{
+  const vl=(id,x,bodem)=>({id,k:'perc',t:'Wei '+id,ha:4,g:{type:'MultiPolygon',coordinates:[[[[x,52.13],[x+.003,52.13],[x+.003,52.132],[x,52.132],[x,52.13]]]]},...(bodem?{info:{bodem:[bodem]}}:{}),u:1}),
+    groep=(id,w)=>({id,k:'groep',t:'Koeien '+id,n:60,log:[],wm:{t:'st',w:[w]},u:1});
+  const c=await browser.newContext({serviceWorkers:'block'});await c.route('**/percelen/index.json',r=>r.fulfill({status:404}));let n=0;
+  await c.route('https://service.pdok.nl/**',r=>r.abort());await c.route('https://service.pdok.nl/bzk/bro-bodemkaart/**',r=>{n++;return r.fulfill({headers:{'access-control-allow-origin':'*'},json:{type:'FeatureCollection',features:[{properties:{first_soilname:'Kalkrijke poldervaaggronden; lichte klei, profielverloop 5'}}]}})});
+  await binnen(c,[{id:'inst',k:'inst',mod:{vee:1},u:1},vl('z',5.62,'Veldpodzolgronden; lemig fijn zand'),vl('k',5.63),groep('a','z'),groep('b','k')]);const p=await c.newPage(),f=fouten(p);await p.goto('/');
+  const ha=()=>p.evaluate(()=>['z','k'].map(w=>weB({id:'x',t:'Koeien',n:60},{t:'st',w:[w]},2).ha));const[a,b0]=await ha();await expect.poll(()=>n).toBe(1);await expect.poll(async()=>(await ha())[1]<b0).toBe(true);const[,b]=await ha();
+  expect(a/b0).toBeCloseTo(1/.95,5);expect(b/b0).toBeCloseTo(1/1.07,5);await p.evaluate(()=>weO('b'));await expect(p.locator('#dlg .how')).toContainText('Op jouw grond (klei) rekent de app 7% meer');
+  /* na herladen is de bodem bekend, zonder opnieuw te vragen */await p.reload();expect((await ha())[1]).toBeCloseTo(b,5);expect(n).toBe(1);expect(f).toEqual([])});
