@@ -156,15 +156,17 @@ i.nu,.tl_ .nu{background:#ffd21f}.lgd .na{background:#35a84e}.lgd .ok{background
 .rsg{padding:14px 0;gap:10px}.rsb{display:flex;gap:2px;height:28px}.rsb span{border-radius:4px;color:#fff;font-size:14px;font-weight:600;padding:0 6px;line-height:28px;min-width:4px;overflow:hidden;outline-offset:1px}.rsb span:empty{padding:0}
 @media(min-width:900px){.gfd .gfb{grid-template-columns:1fr 1fr}.ring{grid-template-columns:200px minmax(0,420px)}}
 @media(prefers-reduced-motion:reduce){.rg{transition:none}}
-/* rustige opmaak: een lichte menubalk, de delen van een onderdeel als strook bovenaan, lijsten zonder knoppen per regel.
-   De strook van Voer staat nog in de pagina zelf en krijgt hier hetzelfde uiterlijk */
+.tmp{width:100%;max-height:38vh;object-fit:contain;object-position:top;background:var(--soft);border-radius:9px}.tmk{border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tmk legend{font-weight:600;padding:0 4px}.tmk input{width:100%;min-width:0}
+input.tw{outline:3px solid var(--k2);outline-offset:-1px}
+.pft{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:5px 8px;align-items:baseline;font-variant-numeric:tabular-nums}.pft>:not(small):nth-of-type(n+1){overflow-wrap:anywhere}.pft small{grid-column:1/-1;color:var(--mid);font-size:15px;margin-top:-4px}.pft small:empty{display:none}.pfx{margin:4px 0 0;padding-left:20px;display:grid;gap:4px}
+/* rustige opmaak: een lichte menubalk, de delen van een onderdeel als strook bovenaan, lijsten zonder knoppen per regel */
 nav{background:var(--bg);border-top:1px solid var(--line)}nav button,nav button[aria-current=page]{color:var(--mid);background:none}nav button[aria-current=page]{color:var(--gr2);font-weight:700;box-shadow:inset 0 -3px var(--gr2);border-radius:0}
 :root{--gr2:light-dark(#2c6636,#8fcf98)}
 @media(max-width:759px){nav button{font-size:15px;flex:1 1 0}}
 @media(min-width:760px){nav{border-top:0;border-bottom:1px solid var(--line)}}
 #st{flex:none;display:flex;gap:4px;overflow-x:auto;background:var(--bg);border-bottom:1px solid var(--line);padding:0 max(10px,calc(50% - 440px))}@media(min-width:760px){#app{flex-direction:column}#app>nav{order:-2}#app>#st{order:-1}}
-#st button,.chips:has([data-a=vsel]) button,.chips:has([data-a=vsel]) button[aria-pressed=true]{background:none;border-radius:0;color:var(--mid);padding:6px 8px;min-height:48px;flex:none}
-#st button[aria-current],.chips:has([data-a=vsel]) button[aria-pressed=true]{color:var(--ink);font-weight:600;box-shadow:inset 0 -3px var(--gr2)}.chips:has([data-a=vsel]){border-bottom:1px solid var(--line)}
+#st button{background:none;border-radius:0;color:var(--mid);padding:6px 8px;min-height:48px;flex:none}
+#st button[aria-current]{color:var(--ink);font-weight:600;box-shadow:inset 0 -3px var(--gr2)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .kopr{justify-content:flex-start}.kopr .p:not(:first-of-type){order:-1}.kopr h1:not(.sr){margin-right:auto}
 .it,.kuil{border-top-width:1px}.it b{font-size:17px}
@@ -175,4 +177,5 @@ nav{background:var(--bg);border-top:1px solid var(--line)}nav button,nav button[
 .tlr{display:block;padding:0}.tlr>button{display:block;width:100%;background:none;text-align:left;font-weight:400;padding:12px 0}.tlr .tv{display:grid;padding:6px 0 0}.tlr .late{padding-bottom:12px}
 .tiles:not(.bg) button{background:none;border:1px solid var(--line);min-height:54px;font-weight:400}
 #vb{background:var(--soft);color:var(--ink);font-size:15px;padding:0 12px}
-.rk br,.lc .it>button:only-child br{display:none}.w section>h2+.it{margin-top:8px}.tl .tn{background:none;padding:0;text-align:left;font-weight:400}
+.rk br,.lc .it>button:only-child br{display:none}.w section>h2+.it{margin-top:8px}
+.kmr .row{margin:4px 0 8px}

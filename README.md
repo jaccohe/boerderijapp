@@ -12,7 +12,7 @@ Webapp voor veehouderij en akkerbouw op https://boerderijapp.nl. Gewone HTML en 
 | `kiezer.html`, `kiezer.js` | bestandskiezer van Google voor een gedeeld bedrijf |
 | `inlogserver/` | PHP-bestand dat gebruikers ingelogd houdt, voor `login.boerderijapp.nl` |
 | `percelen/`, `gereedschap/percelen.py` | de voorlopige gewaspercelen van het nieuwste jaar, en het script dat ze maakt |
-| `lib/`, `fonts/` | Leaflet 1.9.4, SheetJS 0.18.5, pdf.js 3.11.174, PMTiles 4.5.0, lettertype Signika |
+| `lib/`, `fonts/` | Leaflet 1.9.4, SheetJS 0.18.5, pdf.js 3.11.174, PMTiles 4.5.0, Tesseract.js 7.0.0 met Nederlandse taalgegevens (Apache 2.0, in `lib/lezen`), lettertype Signika |
 
 ## Met en zonder account
 
@@ -32,6 +32,14 @@ Warmte en vocht in Teelt (`WVG`, `WVB` en `wvSt` in `app.js`) rekenen met dagwaa
 
 Grafieken (`gf` en `gfS` in `app.js`) zijn losse SVG's. Kleuren zijn `--k1` tot en met `--k8` in `style.css`, in die volgorde nagerekend op kleurenblindheid in licht en donker. Alles met `data-tip` toont bij aantikken zijn waarde onder de grafiek. Grafieken gebruiken alleen wat er al is en blijven weg bij te weinig gegevens.
 
+Tankmelk bij Voer (`tankV`, `tmAdv` en `TMV` in `app.js`) leest de uitslag per levering uit pdf, Excel, CSV of geplakte tekst. Elke levering is een regel van soort `tm` met een vast id (`tm-` en de datum), zodat opnieuw inlezen of later een koppeling, bijvoorbeeld via JoinData, dezelfde regel aanvult. De bronnen van de streefwaarden staan in het commentaar bij `tmU`. De app geeft alleen een richting en past het rantsoen nooit zelf aan.
+
+Voeradvies op de proef (`pfU` en `pfK` in `app.js`, soort `pf`) begint vanzelf als het rantsoen van melkkoeien verandert, door een nieuwe pdf of doordat de boer zelf kilo's aanpast. De oude en nieuwe regels staan in de proef, want het rantsoen zelf wordt overschreven. De app vergelijkt drie weken ervoor met week drie tot en met vijf erna, en noemt een verschil pas als het groter is dan de gewone schommeling tussen leveringen. Melkgeld rekent met vet en eiwit, voerkosten alleen met voer dat verandert. Het advies van de adviseur blijft bij een eigen wijziging bewaard als `ka`. Doelen (`tmVs`) zijn een voorstel; de boer beslist.
+
+Een schermafbeelding (`fotoL`, `tmBl` en `tmFoto` in `app.js`) leest de app op het toestel zelf met Tesseract (`lib/lezen/`, 6 MB, alleen opgehaald als iemand het gebruikt). De afbeelding gaat nergens heen. Gemaakt voor de twee schermen Laatste leverantie en Alle leveranties van de MelkApp. De app leest twee of drie keer en markeert wat verschilt; de boer kijkt altijd eerst na.
+
+Delen vanuit een andere app (`share_target` in het manifest) werkt alleen in de geïnstalleerde app op Android. `sw-app.js` zet het bestand klaar op het toestel, `deelIn` leest het in en herkent zelf of het een rantsoen, kuiluitslag, MPR, stallijst of tankmelk is.
+
 Deellinks (`#k=`) bevatten alles zelf, er staat niets op een server. Percelen van RVO gaan mee als een punt, en wie de link opent haalt de grens op bij PDOK. Zelf getekend land gaat met zijn grens mee. De oude links (`#o=`) moeten blijven werken.
 
 Voor de loonvoerder is er **Delen** bij Voer, Rantsoen (`rlD` in `app.js`). Die krijgt alleen een plaatje met de laadlijsten (`rlPix`), of de lijst als tekst als het toestel geen plaatje kan delen. Er gaat geen link mee: zonder server wordt die te lang. Eerder verstuurde links (`#r=`) moeten blijven openen (`leesRl`, `rlV`). Soort `rdl` (id `rldeel`) onthoudt per rantsoen wat er het laatst is gedeeld; wijkt het rantsoen daarvan af, dan staat er bij Voer en op Vandaag dat de gedeelde lijst niet meer klopt (`rlOud`). Bij de ontvanger staat in `boerderijhulp1rl` welke lijst per rantsoen de nieuwste is, zodat een oude link dat zelf zegt.
@@ -50,7 +58,7 @@ Elke meting van de grashoogte is een eigen regel van soort `gm`: perceel (`pid`)
 
 Weide-uren staan op de groep in `wu` en worden uitgerekend, niet per dag bewaard: `p` zijn afgesloten weideperiodes, `u` de gewone uren per dag met de datum vanaf wanneer, `a` afwijkende dagen. `b` is de dag sinds wanneer ze binnen blijven terwijl de groep op het land staat. `put` sluit een periode als een groep naar binnen gaat (`wuNa`).
 
-Het blad `Gegevens` is de opslag en staat verborgen. Daarnaast schrijft de app leesbare tabbladen (`bladL`, `bladO` en `bladen` in `app.js`): Overzicht, Dieren, Percelen, Voorraad, Rantsoen, Werkkaarten, Verplaatsingen en Grashoogte. Die leest de app nooit terug. Ze worden in hun geheel vervangen nadat een toestel iets heeft verstuurd, hoogstens eens per 30 seconden, en verder een keer per dag. De app herkent ze aan een vast `sheetId` (`BLT`); verander die nummers niet. Komt er een soort gegevens bij die iemand wil teruglezen, zet die dan ook in `bladL`.
+Het blad `Gegevens` is de opslag en staat verborgen. Daarnaast schrijft de app leesbare tabbladen (`bladL`, `bladO` en `bladen` in `app.js`): Overzicht, Dieren, Percelen, Voorraad, Rantsoen, Werkkaarten, Verplaatsingen, Grashoogte en Tankmelk. Die leest de app nooit terug. Ze worden in hun geheel vervangen nadat een toestel iets heeft verstuurd, hoogstens eens per 30 seconden, en verder een keer per dag. De app herkent ze aan een vast `sheetId` (`BLT`); verander die nummers niet. Komt er een soort gegevens bij die iemand wil teruglezen, zet die dan ook in `bladL`.
 
 ## Percelen van RVO, elk jaar
 
